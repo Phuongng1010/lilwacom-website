@@ -36,21 +36,16 @@
   if (perYearParam >= 1 && perYearParam <= 4) CONFIG.perYear = perYearParam;
   const DEFAULTS = { ...CONFIG };
 
-  // Ảnh theo năm, mới nhất trước. ẢNH TẠM: thay bằng ảnh thật của từng năm.
+  // Ảnh theo năm, mới nhất trước. Dọc / ngang xen kẽ (40 ô chẵn → nối vòng vẫn xen kẽ).
+  // ponytail: chưa gán ảnh đúng năm — khi có thông tin năm thì viết tay map WORKS.
   // Bản 1 ảnh/năm dùng ảnh đầu tiên của mỗi năm.
   const P = "assets/images/home/";
-  const WORKS = {
-    2026: ["work-04.png", "work-05.png", "work-06.png", "work-01.png"],
-    2025: ["work-05.png", "work-06.png", "work-01.png", "work-02.png"],
-    2024: ["work-06.png", "work-01.png", "work-02.png", "work-03.png"],
-    2023: ["work-01.png", "work-02.png", "work-03.png", "work-04.png"],
-    2022: ["work-02.png", "work-03.png", "work-04.png", "work-05.png"],
-    2021: ["work-03.png", "work-04.png", "work-05.png", "work-06.png"],
-    2020: ["work-04.png", "work-06.png", "work-02.png", "work-05.png"],
-    2019: ["work-05.png", "work-01.png", "work-03.png", "work-06.png"],
-    2018: ["work-06.png", "work-02.png", "work-04.png", "work-01.png"],
-    2017: ["work-01.png", "work-03.png", "work-05.png", "work-02.png"],
-  };
+  const f = (n) => `work-${String(n).padStart(2, "0")}.jpg`;
+  const PORTRAIT = [3, 4, 5, 7, 8, 9, 10, 13, 14, 15].map(f);
+  const LANDSCAPE = [1, 2, 6, 11, 12].map(f);
+  const seq = (i) => (i % 2 ? LANDSCAPE[(i >> 1) % LANDSCAPE.length] : PORTRAIT[(i >> 1) % PORTRAIT.length]);
+  const WORKS = Object.fromEntries(Array.from({ length: 10 }, (_, yi) =>
+    [2026 - yi, [0, 1, 2, 3].map((k) => seq(yi * 4 + k))]));
   const YEARS = Object.keys(WORKS).map(Number).sort((a, b) => b - a);
 
   // Tỉ lệ gốc từng file, đo một lần rồi mới xếp khung

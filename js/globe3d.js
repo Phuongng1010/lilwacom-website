@@ -45,14 +45,7 @@ const CONFIG = {
 const cfg = { ...CONFIG };
 
 // ---- Danh sách ảnh: thay bằng thumbnail thật ----
-const WORKS = [
-  "assets/images/home/work-01.png",
-  "assets/images/home/work-02.png",
-  "assets/images/home/work-03.png",
-  "assets/images/home/work-04.png",
-  "assets/images/home/work-05.png",
-  "assets/images/home/work-06.png",
-];
+const WORKS = Array.from({ length: 15 }, (_, i) => `assets/images/home/work-${String(i + 1).padStart(2, "0")}.jpg`);
 const COUNT = 120;
 
 // ---- Tiện ích ----
