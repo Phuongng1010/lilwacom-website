@@ -1,0 +1,105 @@
+/* ==========================================================
+   Trang demo typescale (Figma: TYPESCALE, node 92:1122)
+   Chỉ dùng cho typescale.html — không dùng cho site chính.
+   ========================================================== */
+
+.typescale {
+  max-width: 1535px;
+  margin: 0 auto;
+  padding: 112px 25px 160px;
+}
+
+.typescale__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* Mỗi dòng: [tên font 458px] [nhãn spec 296px] [mẫu chữ] */
+.typescale__row {
+  display: grid;
+  /* 296 + 685 = 981px = độ rộng khối dòng trong Figma */
+  grid-template-columns: 458px 296px minmax(0, 685px);
+  align-items: start;
+}
+
+/* Đường kẻ 1px giữa các dòng, chỉ chạy dưới 2 cột phải (rộng 981px) */
+.typescale__row + .typescale__row {
+  margin-top: 43px;
+}
+.typescale__row + .typescale__row::before {
+  content: "";
+  grid-column: 2 / -1;
+  grid-row: 1;
+  height: 1px;
+  margin-bottom: 43px;
+  background: var(--color-divider);
+}
+.typescale__row + .typescale__row > * {
+  grid-row: 2;
+}
+
+.typescale__family {
+  grid-column: 1;
+  max-width: 287px;
+  padding-top: 16px;
+  font-size: 32px;
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+  font-weight: var(--fw-medium);
+  text-transform: uppercase;
+}
+.typescale__family--mono {
+  font-family: var(--font-mono);
+  font-weight: var(--fw-regular);
+  padding-top: 13px;
+}
+
+.typescale__spec {
+  grid-column: 2;
+  /* căn nhãn theo đúng độ lệch trong Figma */
+  padding-top: var(--spec-offset, 6px);
+}
+
+.typescale__sample {
+  grid-column: 3;
+}
+.typescale__sample.t-h2 {
+  text-transform: capitalize;
+}
+.typescale__sample.t-h3,
+.typescale__sample.t-body {
+  max-width: 451px;
+}
+.typescale__sample.t-label {
+  padding-top: 23px;
+}
+
+/* ---------- Tablet & mobile ---------- */
+@media (max-width: 1100px) {
+  .typescale {
+    padding: 64px 20px 96px;
+  }
+  .typescale__row {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 12px;
+  }
+  .typescale__row + .typescale__row::before {
+    grid-column: 1;
+    margin-bottom: 31px;
+  }
+  .typescale__row > *,
+  .typescale__row + .typescale__row > * {
+    grid-column: 1;
+    grid-row: auto;
+  }
+  .typescale__family {
+    max-width: none;
+    padding-top: 0;
+    font-size: 24px;
+  }
+  .typescale__spec,
+  .typescale__sample.t-label {
+    padding-top: 0;
+  }
+}

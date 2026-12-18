@@ -1,0 +1,126 @@
+/* ==========================================================
+   Reset + typography dùng chung toàn site
+   ========================================================== */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-weight: var(--fw-regular);
+  font-size: var(--body-size);
+  line-height: var(--body-lh);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1, h2, h3, h4, p {
+  margin: 0;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+}
+
+/* ---------- Layout grid ----------
+   12 cột co giãn, margin 16, gutter 16 — giống Layout guide trong Figma.
+   Đặt phần tử bằng grid-column, ví dụ: grid-column: 4 / span 2; */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(var(--grid-columns), minmax(0, 1fr));
+  column-gap: var(--grid-gutter);
+  padding-inline: var(--grid-margin);
+}
+
+/* Lớp phủ lưới để soát (bấm phím G trên trang có js/grid-overlay.js) */
+.show-grid::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  margin-inline: var(--grid-margin);
+  --col: calc((100% - (var(--grid-columns) - 1) * var(--grid-gutter)) / var(--grid-columns));
+  background: repeating-linear-gradient(
+    to right,
+    rgba(255, 0, 0, 0.1) 0,
+    rgba(255, 0, 0, 0.1) var(--col),
+    transparent var(--col),
+    transparent calc(var(--col) + var(--grid-gutter))
+  );
+}
+
+/* ---------- Type scale classes ----------
+   Dùng class để tách "kiểu chữ" khỏi thẻ HTML:
+   ví dụ <h2 class="t-display"> vẫn đúng ngữ nghĩa SEO. */
+
+.t-display {
+  font-family: var(--font-sans);
+  font-weight: var(--fw-regular);
+  font-size: var(--display-size);
+  line-height: var(--display-lh);
+  letter-spacing: var(--display-ls);
+  text-transform: uppercase;
+}
+
+.t-h1 {
+  font-family: var(--font-sans);
+  font-weight: var(--fw-regular);
+  font-size: var(--h1-size);
+  line-height: var(--h1-lh);
+  letter-spacing: var(--h1-ls);
+  text-transform: uppercase;
+}
+
+.t-h2 {
+  font-family: var(--font-sans);
+  font-weight: var(--fw-regular);
+  font-size: var(--h2-size);
+  line-height: var(--h2-lh);
+  letter-spacing: var(--h2-ls);
+}
+
+.t-h3 {
+  font-family: var(--font-sans);
+  font-weight: var(--fw-regular);
+  font-size: var(--h3-size);
+  line-height: var(--h3-lh);
+  letter-spacing: var(--h3-ls);
+}
+
+.t-body {
+  font-family: var(--font-sans);
+  font-weight: var(--fw-regular);
+  font-size: var(--body-size);
+  line-height: var(--body-lh);
+  letter-spacing: var(--body-ls);
+}
+
+.t-label {
+  font-family: var(--font-mono);
+  font-weight: var(--fw-regular);
+  font-size: var(--label-size);
+  line-height: var(--label-lh);
+  letter-spacing: var(--label-ls);
+  text-transform: uppercase;
+}
+
+.t-caption {
+  font-family: var(--font-sans);
+  font-weight: var(--fw-medium);
+  font-size: var(--caption-size);
+  line-height: var(--caption-lh);
+  letter-spacing: var(--caption-ls);
+  text-transform: uppercase;
+}

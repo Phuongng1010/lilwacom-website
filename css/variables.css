@@ -1,0 +1,119 @@
+/* ==========================================================
+   Design tokens — lấy từ Figma frame TYPESCALE (node 92:1122)
+   ========================================================== */
+
+/* Helvetica Now Display (Monotype, font trả phí) — file woff2 chuyển từ
+   bản .otf của bạn. Dùng file trong dự án để mọi máy hiển thị giống nhau. */
+@font-face {
+  font-family: "Helvetica Now Display";
+  src: url("../assets/fonts/HelveticaNowDisplay-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Helvetica Now Display";
+  src: url("../assets/fonts/HelveticaNowDisplay-Medium.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Helvetica Now Display";
+  src: url("../assets/fonts/HelveticaNowDisplay-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Fragment Mono (miễn phí, SIL OFL — xem assets/fonts/FragmentMono-OFL.txt).
+   Chia 2 file theo bảng chữ; trình duyệt chỉ tải file chứa ký tự đang dùng. */
+@font-face {
+  font-family: "Fragment Mono";
+  src: url("../assets/fonts/FragmentMono-Regular-latin.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+                 U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+                 U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Fragment Mono";
+  src: url("../assets/fonts/FragmentMono-Regular-latin-ext.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304,
+                 U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020,
+                 U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+:root {
+  /* ---- Font family ---- */
+  --font-sans: "Helvetica Now Display", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-mono: "Fragment Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+
+  /* ---- Font weight ---- */
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-bold: 700;
+
+  /* ---- Color ---- */
+  --color-bg: #ffffff;
+  --color-text: #000000;
+  --color-divider: rgba(0, 0, 0, 0.25); /* #00000040 */
+  --color-ink: #0d0d0d;                 /* nền tối (hero) */
+  --color-on-ink: #ffffff;
+
+  /* ---- Layout grid (Figma: 12 columns, Stretch, margin 16, gutter 16) ---- */
+  --grid-columns: 12;
+  --grid-margin: 16px;
+  --grid-gutter: 16px;
+
+  /* ---- Type scale: size / line-height / letter-spacing ----
+     Tên token theo nhãn trong Figma. Size co giãn trên màn nhỏ,
+     chạm đúng giá trị Figma ở desktop 1440px. */
+
+  /* Display · 130 / 90% / -3% */
+  --display-size: clamp(64px, 9.03vw, 130px);
+  --display-lh: 0.9;
+  --display-ls: -0.03em;
+
+  /* H1 · 80 / 100% / -7% */
+  --h1-size: clamp(44px, 5.56vw, 80px);
+  --h1-lh: 1;
+  --h1-ls: -0.07em;
+
+  /* H2 · 50 / 110% / -3% */
+  --h2-size: clamp(32px, 3.47vw, 50px);
+  --h2-lh: 1.1;
+  --h2-ls: -0.03em;
+
+  /* H3 / Highlight · 32 / 115% / -1% */
+  --h3-size: clamp(24px, 2.22vw, 32px);
+  --h3-lh: 1.15;
+  --h3-ls: -0.01em;
+
+  /* Body · 16 / 140% / 0% */
+  --body-size: 16px;
+  --body-lh: 1.4;
+  --body-ls: 0;
+
+  /* Label (Fragment Mono) · 14 / 100% / 0% */
+  --label-size: 14px;
+  --label-lh: 1;
+  --label-ls: 0;
+
+  /* Caption / tag (Helvetica Medium, in hoa) · 16 / normal / +2% */
+  --caption-size: 16px;
+  --caption-lh: 1.2;
+  --caption-ls: 0.02em;
+}
+
+/* Mobile: lưới 4 cột (Figma chưa có lưới mobile — đề xuất tạm) */
+@media (max-width: 767px) {
+  :root {
+    --grid-columns: 4;
+  }
+}

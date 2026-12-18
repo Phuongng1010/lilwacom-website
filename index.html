@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LILWC — Portfolio</title>
+  <meta name="description" content="Portfolio of Son, a 2D artist drawing since 2017.">
+
+  <link rel="preload" href="assets/fonts/HelveticaNowDisplay-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/FragmentMono-Regular-latin.woff2" as="font" type="font/woff2" crossorigin>
+
+  <link rel="stylesheet" href="css/variables.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/home.css?v=13">
+</head>
+<body>
+
+  <!-- ===== Section: Home hero =====
+       data-view="vertical" → Figma hero/vertical (133:1344)
+       data-view="globe"    → Figma hero/Globe    (162:8120) -->
+  <section class="hero" data-view="vertical" aria-label="Intro">
+
+    <!-- Nav -->
+    <header class="hero__bar grid">
+      <a class="logo" data-reveal="display" href="index.html" aria-label="LILWC home">
+        LILWC<span class="logo__mark" aria-hidden="true"></span>
+      </a>
+      <p class="hero__portfolio mono" data-reveal="body">Portfolio</p>
+      <span class="hero__toggle" aria-hidden="true">
+        <span class="toggle__dot toggle__dot--left"><span class="toggle__blob"></span></span>
+        <span class="toggle__dot toggle__dot--right"><span class="toggle__blob"></span></span>
+      </span>
+      <nav class="nav mono" aria-label="Main">
+        <a class="nav__link is-active" data-reveal="body" href="index.html" aria-current="page">Index</a>
+        <a class="nav__link" data-reveal="body" href="about.html">About</a>
+      </nav>
+      <p class="hero__clock mono" data-reveal="body"><time>VN 5:53 PM</time></p>
+    </header>
+
+    <!-- Hàng thông tin trên -->
+    <div class="hero__info grid">
+      <div class="hero__inquiry">
+        <p class="mono hero__muted" data-reveal="body">Inquiry</p>
+        <a class="hero__email" data-reveal="body" href="mailto:thanhson25891@gmail.com">thanhson25891@gmail.com</a>
+      </div>
+      <p class="hero__bio" data-reveal="body">My name is Son. I&nbsp;started drawing in 2017, at&nbsp;25. I&nbsp;learned by practicing, making mistakes, and trying again daily. Since then, drawing has become as natural as&nbsp;breathing.</p>
+    </div>
+
+    <!-- Dải ảnh dọc ở giữa -->
+    <div class="hero__strip" data-view-only="vertical" aria-label="Selected works">
+      <img class="hero__work" src="assets/images/home/work-01.png" width="152" height="180" alt="Artwork 1">
+      <img class="hero__work" src="assets/images/home/work-02.png" width="192" height="180" alt="Artwork 2">
+      <img class="hero__work" src="assets/images/home/work-03.png" width="152" height="180" alt="Artwork 3">
+      <img class="hero__work is-current" src="assets/images/home/work-04.png" width="260" height="180" alt="Artwork 4">
+      <img class="hero__work" src="assets/images/home/work-05.png" width="152" height="180" alt="Artwork 5">
+      <img class="hero__work" src="assets/images/home/work-06.png" width="260" height="180" alt="Artwork 6">
+    </div>
+
+    <!-- Globe: khối 3D (js/globe3d.js). Ảnh tĩnh chỉ hiện khi không chạy được WebGL -->
+    <div class="hero__globe" data-view-only="globe">
+      <div class="hero__globe-fallback">
+        <img src="assets/images/home/globe.png" width="1254" height="1254" alt="Network of 120 artworks connected to a central point">
+      </div>
+      <canvas class="hero__globe-canvas" aria-hidden="true"></canvas>
+    </div>
+
+    <!-- Hàng giữa: năm · vai trò · kiểu xem · tổng số -->
+    <div class="hero__middle grid">
+      <ol class="years" aria-label="Year">
+        <li class="years__item years__item--ghost">2017</li>
+        <li class="years__item is-current"><img src="assets/icons/dot-active.svg" width="6" height="6" alt="">2026</li>
+        <li class="years__item years__item--ghost">2025</li>
+      </ol>
+      <p class="hero__role mono" data-reveal="body">2D artist</p>
+      <div class="view-switch mono" role="group" aria-label="View">
+        <button class="view-switch__btn" type="button" data-view-set="vertical" aria-pressed="true">Vertical</button>
+        <button class="view-switch__btn" type="button" data-view-set="globe" aria-pressed="false">Globe</button>
+      </div>
+      <p class="hero__total mono" data-reveal="body">(10Y)</p>
+    </div>
+
+    <!-- Số lớn hai bên -->
+    <div class="hero__counts grid" aria-hidden="true">
+      <p class="hero__count hero__count--left" data-reveal="display">(17)</p>
+      <p class="hero__count hero__count--right" data-reveal="display">(26)</p>
+    </div>
+  </section>
+
+  <script type="importmap">
+    { "imports": { "three": "./assets/vendor/three/three.module.min.js" } }
+  </script>
+  <script src="js/home.js?v=6"></script>
+  <script type="module" src="js/globe3d.js?v=5"></script>
+  <script src="js/hero-strip.js?v=9"></script>
+  <script src="js/hero-cursor.js?v=2"></script>
+  <script src="js/grid-overlay.js"></script>
+  <script src="assets/vendor/gsap/gsap.min.js"></script>
+  <script src="assets/vendor/gsap/SplitText.min.js"></script>
+  <script src="js/text-reveal.js?v=2"></script>
+</body>
+</html>

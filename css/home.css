@@ -1,0 +1,652 @@
+/* ==========================================================
+   Home hero — 2 chế độ xem trên cùng một khung 1440 × 850
+   · data-view="vertical": Figma hero/vertical (133:1344) — nền tối
+   · data-view="globe":    Figma hero/Globe    (162:8120) — nền trắng
+   Mọi phần tử bám lưới 12 cột: margin 16, gutter 16.
+   ========================================================== */
+
+/* Màu theo chế độ xem */
+.hero[data-view="vertical"] {
+  --hero-bg: var(--color-ink);
+  --hero-fg: var(--color-on-ink);
+}
+.hero[data-view="globe"] {
+  --hero-bg: #ffffff;
+  --hero-fg: var(--color-ink);
+}
+body:has(.hero[data-view="vertical"]) { background: var(--color-ink); }
+body:has(.hero[data-view="globe"])    { background: #ffffff; }
+
+/* Chuyển mode: nền đổi trước, chữ (và chấm tròn, dấu ®) đổi trễ một nhịp
+   để lúc nào chữ cũng đọc được. */
+:root {
+  --view-ease: cubic-bezier(0.65, 0, 0.35, 1);
+  --view-duration: 700ms;      /* nền */
+  --text-duration: 500ms;      /* chữ */
+  --text-delay: 300ms;         /* chữ bắt đầu đổi sau nền bấy nhiêu */
+}
+body,
+.hero {
+  transition: background-color var(--view-duration) var(--view-ease),
+              color var(--text-duration) var(--view-ease) var(--text-delay);
+}
+/* Chữ có màu riêng (không kế thừa) cũng đổi trễ cùng nhịp */
+.hero__email,
+.hero__bio {
+  transition: color var(--text-duration) var(--view-ease) var(--text-delay);
+}
+/* Phần tử vừa hiện ra khi đổi mode thì mờ dần vào */
+.hero [data-view-only] {
+  animation: view-in var(--view-duration) var(--view-ease) both;
+}
+@keyframes view-in {
+  from { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --view-duration: 1ms; --text-duration: 1ms; --text-delay: 0ms; }
+}
+
+/* Phần tử chỉ hiện ở một chế độ */
+.hero:not([data-view="vertical"]) [data-view-only="vertical"],
+.hero:not([data-view="globe"]) [data-view-only="globe"] {
+  display: none;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: normal;
+  text-transform: uppercase;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* ---------- Khung hero ---------- */
+.hero {
+  position: relative;
+  height: 100vh;
+  height: 100svh;
+  min-height: 720px;
+  overflow: hidden;
+  overflow: clip; /* clip: không cho khung tự cuộn khi bấm nút bên trong */
+  background: var(--hero-bg);
+  color: var(--hero-fg);
+}
+
+.hero__bar,
+.hero__info,
+.hero__middle,
+.hero__counts {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  /* Lớp chữ: luôn trắng + difference → tự đảo theo nền và theo ảnh/globe bên dưới.
+     --hero-fg ghi đè riêng ở đây; globe3d.js vẫn đọc --hero-fg gốc của .hero */
+  --hero-fg: #fff;
+  color: var(--hero-fg);
+  mix-blend-mode: difference;
+}
+
+/* ---------- Thanh nav (top 16) ---------- */
+.hero__bar {
+  top: 16px;
+  height: 24px;
+  align-items: center;
+}
+
+.logo {
+  grid-column: 1 / span 3;
+  justify-self: start;
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 7px;
+  font-weight: var(--fw-bold);
+  font-size: 24px;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+.logo__mark {
+  /* Dùng file svg làm mask để dấu ® đổi màu theo chữ (trắng ↔ đen) */
+  width: 12.95px;
+  height: 13px;
+  margin-top: 2px;
+  background-color: currentColor;
+  -webkit-mask: url("../assets/icons/registered.svg") center / contain no-repeat;
+          mask: url("../assets/icons/registered.svg") center / contain no-repeat;
+}
+
+.hero__portfolio {
+  grid-column: 4 / span 2;
+  opacity: 0.5;
+}
+
+.hero__toggle {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 53.33px;
+  height: 24px;
+  /* Màu riêng, đổi ngay theo nền để chấm nở ra đã mang màu mới */
+  color: var(--hero-fg);
+  transition: color 400ms var(--view-ease);
+}
+/* Chỉ báo mode (không bấm được): 2 vòng viền 24px, cách tâm 29.33px.
+   Vertical: vòng trái đặc · Globe: vòng phải đặc.
+   Khi đổi mode: khối màu như blob nước trượt ra khỏi vòng cũ và trượt vào vòng mới,
+   luôn bị cắt gọn trong vòng tròn (không bay qua khe giữa 2 vòng).
+   Lúc trượt, khối dẹt lại, đầu tròn như giọt nước; tới nơi thì lắng về hình tròn. */
+:root {
+  --blob-out-duration: 340ms;  /* rời vòng cũ (tăng tốc) */
+  --blob-in-duration: 440ms;   /* vào vòng mới (giảm tốc) */
+  --blob-in-delay: 290ms;      /* vòng mới bắt đầu nhận ngay lúc vòng cũ vừa rỗng → không khựng */
+  --dot-step: 29.33px;         /* khoảng cách tâm 2 vòng */
+  --dot-travel: 31px;          /* quãng trượt, đủ để khối ra khỏi vòng */
+  --blob-stretch: 1.3;         /* độ kéo dài khi trượt */
+  --blob-squash: 0.6;          /* độ dẹt khi trượt */
+  --blob-out-ease: cubic-bezier(0.45, 0, 0.85, 0.4);  /* tăng tốc khi rời đi */
+  --blob-in-ease: cubic-bezier(0.15, 0.6, 0.35, 1);   /* giảm tốc khi tới nơi */
+}
+.toggle__dot {
+  position: absolute;
+  top: 0;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  overflow: hidden;            /* cắt khối màu trong vòng tròn */
+}
+.toggle__dot::after {          /* viền vẽ trên cùng */
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+}
+.toggle__dot--left  { left: 0; }
+.toggle__dot--right { left: var(--dot-step); }
+.toggle__blob {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: currentColor;
+  transform: translateX(calc(var(--dot-travel) * -1));   /* đứng yên: nằm ngoài vòng */
+}
+/* Đứng yên */
+:is(.hero, .about-bar)[data-view="vertical"] .toggle__dot--left .toggle__blob,
+:is(.hero, .about-bar)[data-view="globe"]    .toggle__dot--right .toggle__blob { transform: none; }
+
+/* Hướng chảy: sang Globe chảy trái → phải, về Vertical chảy phải → trái */
+:is(.hero, .about-bar)[data-transition="to-globe"]    { --blob-dir: 1; }
+:is(.hero, .about-bar)[data-transition="to-vertical"] { --blob-dir: -1; }
+
+/* Chỉ chạy khi vừa đổi mode (home.js gắn data-transition), không chạy lúc tải trang */
+:is(.hero, .about-bar)[data-transition="to-globe"]    .toggle__dot--left .toggle__blob,
+:is(.hero, .about-bar)[data-transition="to-vertical"] .toggle__dot--right .toggle__blob {
+  animation: blob-out var(--blob-out-duration) var(--blob-out-ease) both;
+}
+:is(.hero, .about-bar)[data-transition="to-globe"]    .toggle__dot--right .toggle__blob,
+:is(.hero, .about-bar)[data-transition="to-vertical"] .toggle__dot--left .toggle__blob {
+  animation: blob-in var(--blob-in-duration) var(--blob-in-ease) var(--blob-in-delay) both;
+}
+
+@keyframes blob-out {
+  from { transform: translateX(0) scale(1, 1); }
+  to   { transform: translateX(calc(var(--dot-travel) * var(--blob-dir))) scale(var(--blob-stretch), var(--blob-squash)); }
+}
+@keyframes blob-in {
+  from { transform: translateX(calc(var(--dot-travel) * var(--blob-dir) * -1)) scale(var(--blob-stretch), var(--blob-squash)); }
+  to   { transform: translateX(0) scale(1, 1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.hero, .about-bar)[data-transition] .toggle__blob { animation: none; }
+}
+
+.nav {
+  /* INDEX thẳng mép trái đoạn bio (cùng cột 10) */
+  grid-column: 10 / span 2;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--grid-gutter);
+}
+.nav__link {
+  justify-self: start;
+}
+/* Hover link: gạch chân chạy từ trái vào, rời chuột thì rút ra phía phải. Link đang mở giữ gạch chân */
+a:not(.logo) {
+  background: linear-gradient(currentColor, currentColor) right 100% / 0 1px no-repeat;
+  transition: background-size 450ms var(--view-ease);
+}
+a:not(.logo):hover,
+a:not(.logo):focus-visible,
+.nav__link.is-active {
+  background-position: left 100%;
+  background-size: 100% 1px;
+}
+
+.hero__clock {
+  grid-column: 12;
+  justify-self: end;
+  white-space: nowrap;
+  opacity: 0.5;
+}
+
+/* ---------- Hàng thông tin (top 86) ---------- */
+.hero__info {
+  top: 86px;
+  align-items: start;
+}
+
+.hero__inquiry {
+  grid-column: 1 / span 2;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-top: 15px;
+}
+.hero__muted {
+  opacity: 0.4;
+  letter-spacing: -0.01em;
+}
+.hero__email {
+  align-self: flex-start;   /* gạch chân hover chỉ dài bằng chữ */
+  font-size: 16px;
+  line-height: 1.3;
+  color: color-mix(in srgb, var(--hero-fg) 80%, transparent);
+}
+.hero__email:hover {
+  color: var(--hero-fg);
+}
+
+.hero__bio {
+  grid-column: 10 / span 3;
+  max-width: 34ch;
+  font-size: 16px;
+  line-height: 1.3;
+  text-wrap: pretty;
+  color: color-mix(in srgb, var(--hero-fg) 80%, transparent);
+  opacity: 0.8;
+}
+
+/* ---------- Dải ảnh giữa ----------
+   Ảnh thứ 4 (is-current) nằm đúng đường giữa của hàng "2D artist".
+   696px = tâm ảnh thứ 4 tính từ đầu dải (606 + 180/2). */
+.hero__strip {
+  --middle-line: calc(50% + 12.5px);
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  top: calc(var(--middle-line) - 696px);
+  width: 260px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+}
+.hero__work {
+  height: 180px;
+  object-fit: cover;
+  opacity: 0.4;
+}
+.hero__work.is-current {
+  opacity: 1;
+}
+
+/* Dải ảnh vô tận (js/hero-strip.js): cột cao hết hero, mỗi ảnh đặt theo đường giữa
+   rồi JS dịch lên/xuống. Rộng 260 để cursor vẫn lấy được vùng cột ảnh. */
+.hero__strip.is-live {
+  top: 0;
+  bottom: 0;
+  display: block;
+  touch-action: none;
+}
+.hero__strip.is-live .hero__work {
+  position: absolute;
+  left: 50%;
+  top: var(--middle-line);
+  width: auto;
+  max-width: none;
+  will-change: transform, opacity;
+  user-select: none;
+}
+
+/* Cột năm cuộn vòng: giữ cao 3 dòng, năm ở giữa nằm đúng hàng "2D artist" */
+.years.is-live {
+  position: relative;
+  display: block;
+  height: 73px;
+}
+.years.is-live .years__item {
+  position: absolute;
+  left: 0;
+  top: 26px;
+  padding-left: 10px; /* chừa chỗ chấm 6px + 4px */
+  opacity: 0;
+  will-change: transform, opacity;
+}
+/* Chấm đứng yên ở hàng giữa, năm chạy qua bên cạnh */
+.years.is-live::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: calc(26px + (21px - 6px) / 2);
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.8;
+}
+
+/* ---------- Globe ----------
+   Khối 3D vẽ trên canvas phủ cả hero (tia không bị cắt ở mép khung).
+   Fallback: ảnh tĩnh trong khung 838 × 880 ở giữa — ảnh gốc vuông 1254px,
+   Figma phóng 120.33% × 114.72% và dịch -10.11% / -8.17% trong khung. */
+.hero__globe {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+.hero__globe-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: none;
+}
+.hero__globe.is-3d .hero__globe-canvas { display: block; }
+.hero__globe.is-3d .hero__globe-fallback { display: none; }
+
+.hero__globe-fallback {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 838px;
+  height: 880px;
+  transform: translate(-50%, -50%);
+  overflow: hidden;
+}
+.hero__globe-fallback img {
+  position: absolute;
+  left: -10.11%;
+  top: -8.17%;
+  width: 120.33%;
+  height: 114.72%;
+  max-width: none;
+}
+
+/* ---------- Hàng giữa (tâm ở 50% + 12.5px) ---------- */
+.hero__middle {
+  top: calc(50% + 12.5px);
+  transform: translateY(-50%);
+  align-items: center;
+}
+/* Mọi thứ trong hàng giữa nằm chung một dòng lưới (ở Globe "2D artist" về cột 1,
+   trùng cột năm — không có dòng này nó sẽ bị đẩy xuống dòng mới) */
+.hero__middle > * {
+  grid-row: 1;
+}
+
+.years {
+  grid-column: 1 / span 2;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 14px;
+  line-height: 21px;
+  text-transform: uppercase;
+}
+.years__item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  opacity: 0.8;
+}
+.years__item--ghost {
+  padding-left: 10px; /* chừa chỗ chấm 6px + 4px */
+  opacity: 0.3;
+}
+
+/* Đổi mode: cột năm trượt ra ngoài mép trái khi sang Globe, trượt vào lại khi về Vertical */
+.years {
+  transition: transform 640ms cubic-bezier(0.22, 1, 0.36, 1) 260ms,
+              opacity 520ms ease-out 260ms,
+              visibility 0s 0s;
+}
+.hero[data-view="globe"] .years {
+  transform: translateX(calc(-100% - var(--grid-margin) - 24px));
+  opacity: 0;
+  visibility: hidden;
+  transition: transform 520ms cubic-bezier(0.55, 0, 0.75, 0.3),
+              opacity 420ms ease-in,
+              visibility 0s 520ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .years, .hero[data-view="globe"] .years { transition: none; }
+}
+
+.hero__role {
+  grid-column: 4 / span 2;
+  opacity: 0.4;
+}
+.hero[data-view="globe"] .hero__role {
+  grid-column: 1 / span 2; /* Globe: không có cột năm, "2D artist" lùi về cột 1 */
+}
+
+.hero__total {
+  grid-column: 12;
+  justify-self: end;
+  opacity: 0.4;
+}
+
+.view-switch {
+  grid-column: 10 / span 2;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--grid-gutter);
+}
+.view-switch__btn {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+  opacity: 0.4;
+}
+.view-switch__btn[aria-pressed="true"] {
+  opacity: 1;
+  text-decoration: underline;
+  text-decoration-thickness: from-font;
+  text-underline-position: from-font;
+}
+
+/* ---------- Số lớn (216px ở 1440 = 15vw) ----------
+   Neo đáy cách 16px; (17) bám lề trái cột 1, (26) bám lề phải cột 12. */
+.hero__counts {
+  bottom: 16px;
+  z-index: 0;
+  align-items: end;
+}
+/* Globe: ảnh nền trắng đặc nằm dưới số lớn (đúng thứ tự lớp trong Figma) */
+.hero[data-view="globe"] .hero__counts {
+  z-index: 2;
+}
+.hero__count {
+  font-size: clamp(96px, 15vw, 216px);
+  line-height: 1;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.hero__count--left {
+  grid-column: 1 / span 6;
+  justify-self: start;
+}
+.hero__count--right {
+  grid-column: 7 / span 6;
+  justify-self: end;
+}
+
+/* ==========================================================
+   Mobile (< 768px): lưới còn 4 cột, ẩn bớt chi tiết phụ.
+   Figma chưa có frame mobile — đây là đề xuất tạm.
+   ========================================================== */
+@media (max-width: 767px) {
+  .hero {
+    min-height: 640px;
+  }
+  .hero__portfolio,
+  .hero__clock,
+  .hero__role {
+    display: none;
+  }
+  .hero__toggle {
+    display: none;
+  }
+  .logo {
+    grid-column: 1 / span 2;
+  }
+  .nav,
+  .view-switch {
+    grid-column: 3 / span 2;
+  }
+  .hero__inquiry {
+    grid-column: 1 / span 2;
+  }
+  .hero__bio {
+    grid-column: 3 / span 2;
+    font-size: 14px;
+  }
+  .hero__email {
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+  .hero__count {
+    font-size: 26vw;
+  }
+  .hero__count--left {
+    grid-column: 1 / span 2;
+  }
+  .hero__count--right {
+    grid-column: 3 / span 2;
+  }
+  .hero__strip {
+    transform: translateX(-50%) scale(0.75);
+    transform-origin: 50% 696px;
+  }
+  .hero__strip.is-live {
+    transform-origin: 50% calc(50% + 12.5px);
+  }
+  .hero__globe-fallback {
+    transform: translate(-50%, -50%) scale(0.5);
+  }
+  .hero[data-view="globe"] .view-switch {
+    grid-column: 1 / span 2;
+  }
+  .hero__total {
+    grid-column: 4;
+  }
+}
+
+/* ---------- Cursor hero (js/hero-cursor.js) ----------
+   Bình thường: mũi tên + chấm 8px đi theo (trắng trên nền đen, đen trên nền trắng).
+   Vào vùng trigger: chấm nở thành vòng "SCROLL DOWN" 65px; ra thì thu về 8px.
+   Chấm và vòng là cùng một khối tròn được scale, chữ hiện dần lúc gần nở xong. */
+.hero.has-cursor,
+.hero.has-cursor * { cursor: none; }
+.hero-cursor {
+  --cursor-size: 1;
+  --cursor-dot: 0.1231;        /* 8 / 65 */
+  --cursor-in: 520ms;
+  --cursor-out: 420ms;
+  --cursor-ease: cubic-bezier(0.22, 1, 0.36, 1);   /* nhanh lúc đầu rồi lắng rất êm, không nảy */
+  --cursor-color: #fff;
+  mix-blend-mode: difference;  /* trắng trên nền đen, đen trên nền trắng, lẫn trên ảnh */
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 50;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 240ms var(--view-ease);
+  will-change: transform;
+}
+.hero-cursor.is-active { opacity: 1; }
+
+.hero-cursor__inner {
+  position: absolute;
+  left: -32.5px;               /* tâm hình tròn trùng điểm chuột */
+  top: -32.5px;
+  width: 65px;
+  height: 65px;
+  transform: scale(var(--cursor-size));
+}
+.hero-cursor__ball,
+.hero-cursor__img {
+  position: absolute;
+  inset: 0;
+  width: 65px;
+  height: 65px;
+  max-width: none;
+  transform: scale(var(--cursor-dot));
+  transition: transform var(--cursor-out) var(--cursor-ease);
+}
+.hero-cursor__ball {
+  border-radius: 50%;
+  background: var(--cursor-color);
+  transition:
+    transform var(--cursor-out) var(--cursor-ease),
+    background-color var(--view-duration) var(--view-ease);
+}
+/* Chữ: lúc thu thì tắt nhanh ngay từ đầu */
+.hero-cursor__img {
+  opacity: 0;
+  transition:
+    transform var(--cursor-out) var(--cursor-ease),
+    opacity calc(var(--cursor-out) * 0.35) linear;
+}
+
+/* Nở thành vòng SCROLL DOWN */
+.hero-cursor.is-expanded .hero-cursor__ball,
+.hero-cursor.is-expanded .hero-cursor__img {
+  transform: scale(1);
+  transition-duration: var(--cursor-in);
+}
+/* Chữ hiện dần khi khối đã nở được khoảng nửa */
+.hero-cursor.is-expanded .hero-cursor__img {
+  opacity: 1;
+  transition:
+    transform var(--cursor-in) var(--cursor-ease),
+    opacity calc(var(--cursor-in) * 0.5) linear calc(var(--cursor-in) * 0.25);
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-cursor__ball,
+  .hero-cursor__img { transition: none !important; }
+}
+/* Mobile (bố cục < 768px): không dùng cursor riêng, trả lại con trỏ thường */
+@media (max-width: 767px) {
+  .hero-cursor { display: none; }
+  .hero.has-cursor,
+  .hero.has-cursor * { cursor: auto; }
+}
+
+/* ===== Text reveal (js/text-reveal.js) ===== */
+.reveal-pending [data-reveal] {
+  visibility: hidden;
+}
+/* Mask theo line-height:1 cắt mất đuôi chữ / ngoặc: nới đáy rồi bù lại để không xô layout */
+.line-mask {
+  padding-bottom: 0.12em;
+  margin-bottom: -0.12em;
+}

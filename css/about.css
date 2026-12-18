@@ -1,0 +1,315 @@
+/* ==========================================================
+   About page — Figma "About/update" (261:14), khung 1440 × 850.
+   Mỗi section = 1 cảnh cao 1 màn; phần tử đặt tuyệt đối theo lưới 12 cột:
+   class .at + style="--c:N" = mép trái cột N.
+   Chuyển động: js/about.js (GSAP ScrollTrigger + Lenis).
+   ========================================================== */
+
+body.about { background: var(--color-ink); }
+
+/* Lenis (cuộn mượt) */
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-stopped { overflow: clip; }
+
+/* ---------- Nav cố định: difference → tự đổi màu đúng lúc nền đổi ---------- */
+.about-bar {
+  position: fixed;
+  z-index: 50;
+  color: #fff;
+  mix-blend-mode: difference;
+}
+
+/* ---------- Khung cảnh ---------- */
+.ab {
+  --cw: calc((100% - 2 * var(--grid-margin) - 11 * var(--grid-gutter)) / 12);
+  position: relative;
+  height: 100vh;
+  height: 100svh;
+  min-height: 720px;
+  overflow: clip;
+}
+.ab--dark  { background: var(--color-ink); color: #fff; }
+.ab--light { background: #fff; color: #fff; }   /* chữ trắng + difference bên dưới → hiện đen */
+/* Mọi lớp chữ: difference → tự đảo theo nền, đảo màu khi đè lên ảnh (Philosophy tự lo bằng .philo__ink) */
+.ab :is(h1, h2, h3, p, ul, a):not(.philo__ink *) { mix-blend-mode: difference; }
+
+.at {
+  position: absolute;
+  left: calc(var(--grid-margin) + (var(--c, 1) - 1) * (var(--cw) + var(--grid-gutter)));
+  margin: 0;
+}
+.ab__right {
+  position: absolute;
+  right: var(--grid-margin);
+  text-align: right;
+}
+.ab__muted { opacity: 0.4; }
+.ab__tags { line-height: normal; }
+
+/* Mask: chữ/ảnh đi vào – đi ra qua mép cắt của chính nó */
+.m { overflow: clip; }
+.m > span { display: block; will-change: transform; }
+.clip { overflow: clip; }
+.clip img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  will-change: transform;
+}
+
+/* Chữ */
+.ab__body {
+  font-size: var(--body-size);
+  line-height: 1.3;
+  text-wrap: pretty;
+}
+.ab--dark .ab__body { color: rgba(255, 255, 255, 0.8); }
+
+.ab__display {
+  margin: 0;
+  font-size: var(--display-size);
+  font-weight: var(--fw-regular);
+  line-height: 1;
+  letter-spacing: -0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.ab__h2 {
+  margin: 0;
+  font-size: var(--h2-size);
+  font-weight: var(--fw-regular);
+  line-height: 1;
+  letter-spacing: -0.03em;
+  text-transform: uppercase;
+}
+.ab__h2--right {
+  position: absolute;
+  right: var(--grid-margin);
+}
+
+/* ---------- Intro (nằm dưới, Origin trượt lên phủ) ---------- */
+.intro { z-index: 0; }
+.intro__lead {
+  position: absolute;
+  z-index: 2;
+  top: 91px;
+  left: var(--grid-margin);
+  width: min(700px, calc(100% - 2 * var(--grid-margin)));
+  font-size: var(--h3-size);
+  line-height: var(--h3-lh);
+  letter-spacing: var(--h3-ls);
+  mix-blend-mode: difference;
+}
+.intro__img {
+  position: absolute;
+  left: calc(50% + 17px);
+  top: calc(50% + 23px);
+  width: 336px;
+  height: 438px;
+  translate: -50% -50%;
+}
+.intro .ab__display--right {
+  position: absolute;
+  right: var(--grid-margin);
+  bottom: 20px;
+  opacity: 0.4;
+}
+
+/* ---------- Origin: nền trong suốt để phủ lên Intro đang ghim ---------- */
+.origin {
+  z-index: 1;
+  background: transparent;
+}
+.origin__title {
+  margin: 0;
+  font-size: var(--h1-size);
+  font-weight: var(--fw-regular);
+  line-height: 1;
+  letter-spacing: -0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* ---------- Timeline ---------- */
+.timeline { z-index: 2; }
+.tl__strip {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--grid-margin) + 4 * (var(--cw) + var(--grid-gutter)));
+  width: calc(461px * var(--k, 1));
+  /* Thay 2 dải gradient đen trên/dưới trong Figma (Rectangle 29/30) */
+  -webkit-mask: linear-gradient(transparent 15px, #000 97px, #000 calc(100% - 97px), transparent calc(100% - 15px));
+          mask: linear-gradient(transparent 15px, #000 97px, #000 calc(100% - 97px), transparent calc(100% - 15px));
+}
+.tl__strip img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 319px;
+  object-fit: cover;
+  will-change: transform, height;
+}
+
+/* Năm: "(" và ")" đứng yên; mỗi chữ số có mask riêng, lăn như đồng hồ đếm */
+.tl__year {
+  top: calc(50% - 65px);
+  display: flex;
+  font-variant-numeric: tabular-nums;
+}
+.tl__digits { display: flex; }
+/* Mỗi ký tự là 1 khối flex nên không kern được → kéo sát bằng margin âm */
+.tl__year > :not(:last-child), .dg:not(:last-child) { margin-right: -0.06em; }
+.dg {
+  display: block;
+  height: 1em;           /* lh 1 → chữ số (cao ~0.72em) nằm gọn trong mask */
+  overflow: clip;
+}
+.dg__s {
+  display: block;
+  will-change: transform;
+}
+.dg__s > span { display: block; height: 1em; text-align: center; }
+.tl__desc {
+  top: calc(50% - 42px);
+  width: 342px;
+  max-width: calc(3 * var(--cw) + 2 * var(--grid-gutter));
+  display: grid;
+  overflow: clip;
+}
+.tl__desc p { grid-area: 1 / 1; will-change: transform, opacity; }
+
+
+/* ---------- Foundation ----------
+   Kéo lên 1 màn để trượt chồng lên Timeline đang ghim (pin Timeline dư đúng 1 màn cho việc này),
+   không có quãng cuộn chết. */
+.foundation {
+  z-index: 3;
+  margin-top: -100vh;
+  margin-top: -100svh;
+}
+/* Ảnh rộng đúng 2 cột, cao theo tỉ lệ Figma → không lấn sang ảnh bên cạnh ở mọi bề rộng */
+.fd__img { width: calc(2 * var(--cw) + var(--grid-gutter)); translate: 0 -50%; }   /* căn giữa dọc */
+.foundation__title {
+  margin: 0;
+  font-size: var(--h1-size);
+  font-weight: var(--fw-regular);
+  line-height: 1;
+  letter-spacing: -0.03em;
+  text-transform: uppercase;
+}
+.foundation__lead {
+  width: min(642px, calc(100% - 2 * var(--grid-margin)));
+  font-size: var(--h3-size);
+  line-height: var(--h3-lh);
+  letter-spacing: var(--h3-ls);
+}
+
+/* ---------- Philosophy ---------- */
+.philo {
+  z-index: 2;            /* nằm sẵn dưới Foundation (z 3), cùng vị trí → hiện tại chỗ, không cuộn lên */
+  margin-top: -100vh;
+  margin-top: -100svh;
+  isolation: isolate;
+  box-shadow: 0 -2px 0 #fff;   /* vá khe subpixel giữa 2 cảnh trắng (lộ nền đen thành 1 đường xám) */
+}
+/* Lớp mực: vẽ màu trắng + difference → đen trên trắng, trắng trên đen */
+.philo__ink {
+  position: absolute;
+  inset: 0;
+  color: #fff;
+  mix-blend-mode: difference;
+}
+.philo__title {
+  position: absolute;
+  top: 70px;
+  left: 50%;
+  width: 700px;
+  margin: 0;
+  translate: -50% 0;
+  text-align: center;
+  font-size: var(--h2-size);
+  font-weight: var(--fw-regular);
+  line-height: 1;
+  letter-spacing: -0.03em;
+  text-transform: uppercase;
+}
+.philo__num {
+  position: absolute;
+  top: calc(50% + 5px);
+  margin: 0;
+  font-size: clamp(96px, 15vw, 216px);
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+.philo__num--left  { left: var(--grid-margin); }
+.philo__num--right { right: var(--grid-margin); }
+
+/* Hình vẽ: khung 462 = vòng tròn, tâm như Figma. overflow visible để tia bung ra ngoài */
+.philo__svg {
+  position: absolute;
+  left: 50%;
+  top: calc(50% + 94px);
+  width: 462px;
+  height: 462px;
+  overflow: visible;
+  translate: -50% -50%;
+  scale: var(--k, 1);
+}
+.philo__caption {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  translate: -50% 0;
+  display: grid;
+  overflow: clip;
+  text-align: center;
+  white-space: nowrap;
+}
+.philo__caption p { grid-area: 1 / 1; will-change: transform; }
+
+/* ---------- Footer ---------- */
+/* Footer = 1 màn: logo chấm sát mép trên, khối thông tin bám đáy */
+.footer {
+  z-index: 3;
+  min-height: 661px;
+  margin-top: -100vh;   /* trượt chồng lên Philosophy đang ghim (giống Foundation) */
+  margin-top: -100svh;
+}
+.footer__logo { position: absolute; top: 0; left: 0; right: 0; }
+.footer__logo img {
+  width: 100%;
+  height: auto;
+  max-height: 380px;
+  object-fit: cover;
+}
+.footer__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 12px;
+}
+.footer__mail {
+  display: block;
+  margin-top: 4px;
+  font-size: min(28px, 1.95vw);   /* 28px ở 1440, nhỏ dần để không tràn mép phải */
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+.footer__line {
+  position: absolute;
+  top: calc(100% - 52px);
+  left: var(--grid-margin);
+  right: var(--grid-margin);
+  margin: 0;
+  border: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.25);
+}
+.footer__year {
+  font-size: 16px;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
