@@ -69,18 +69,13 @@
   const tlEl = $(".timeline");
   const strip = $(".tl__strip", tlEl);
   const tlImgs = $$(".tl__strip img", tlEl);
-  // Năm kiểu đồng hồ đếm: mỗi vị trí chữ số là 1 cột 0–9 trong mask riêng; ngoặc đứng yên
+  // Năm: cả cụm 4 số trong 1 mask, các năm xếp thành cột và lăn cùng nhau; ngoặc đứng yên
   const yearEl = $(".tl__year", tlEl);
   const YEARS = yearEl.dataset.years.trim().split(/\s+/);
   const digitsEl = $(".tl__digits", yearEl);
   digitsEl.setAttribute("aria-hidden", "true");
-  const cols = [...YEARS[0]].map(() => {
-    const m = document.createElement("span");
-    m.className = "dg";
-    m.innerHTML = `<span class="dg__s">${[..."0123456789"].map((d) => `<span>${d}</span>`).join("")}</span>`;
-    digitsEl.appendChild(m);
-    return m.firstChild;
-  });
+  digitsEl.innerHTML = `<span class="tl__yrs">${YEARS.map((y) => `<span>${y}</span>`).join("")}</span>`;
+  const yrs = digitsEl.firstChild;
   const descs = $$(".tl__desc p", tlEl);
   const N = tlImgs.length;
   const tlState = { p: 0 };
@@ -100,10 +95,8 @@
       el.style.height = `${h[i].toFixed(1)}px`;
       el.style.transform = `translate3d(0, ${(top[i] + shift).toFixed(2)}px, 0)`;
     });
-    // Chữ số nào khác nhau giữa 2 năm kề thì lăn, chữ số giống thì đứng yên
-    const fs = parseFloat(getComputedStyle(yearEl).fontSize);
-    const a = YEARS[i0], b = YEARS[i1], fr = p - i0;
-    cols.forEach((col, j) => gsap.set(col, { y: -lerp(+a[j], +b[j], fr) * fs }));
+    // Cả cụm năm lăn theo p
+    gsap.set(yrs, { y: -p * parseFloat(getComputedStyle(yearEl).fontSize) });
     yearEl.setAttribute("aria-label", `(${YEARS[Math.round(p)]})`);
     descs.forEach((el, i) => {
       const d = i - p;
@@ -303,7 +296,7 @@
     // Timeline vào (1 lần)
     once(".timeline", "top 50%")
       .from(strip, { y: () => vh() * 0.2, duration: 0.8 }, 0)
-      .from(".dg__s", { yPercent: -10, duration: 0.35, stagger: 0.04 }, 0.3)
+      .from(yrs, { yPercent: 100 / YEARS.length, duration: 0.35 }, 0.3)   // năm trượt lên vào mask
       .from(lines(".tl__head"), { yPercent: 100, duration: 0.35, stagger: 0.06 }, 0.25)
       .from(".tl__desc", { clipPath: "inset(0 0 100% 0)", duration: 0.35 }, 0.4)
       .from(".tl__tags, .tl__archive", { opacity: 0, duration: 0.3 }, 0.4);

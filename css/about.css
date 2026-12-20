@@ -153,25 +153,20 @@ html.lenis, html.lenis body { height: auto; }
   will-change: transform, height;
 }
 
-/* Năm: "(" và ")" đứng yên; mỗi chữ số có mask riêng, lăn như đồng hồ đếm */
+/* Năm: "(" và ")" đứng yên; cả cụm năm nằm trong 1 mask, các năm xếp cột và lăn cùng nhau */
 .tl__year {
   top: calc(50% - 65px);
   display: flex;
   font-variant-numeric: tabular-nums;
 }
-.tl__digits { display: flex; }
-/* Mỗi ký tự là 1 khối flex nên không kern được → kéo sát bằng margin âm */
-.tl__year > :not(:last-child), .dg:not(:last-child) { margin-right: -0.06em; }
-.dg {
+.tl__year > :not(:last-child) { margin-right: -0.06em; }
+.tl__digits {
   display: block;
   height: 1em;           /* lh 1 → chữ số (cao ~0.72em) nằm gọn trong mask */
   overflow: clip;
 }
-.dg__s {
-  display: block;
-  will-change: transform;
-}
-.dg__s > span { display: block; height: 1em; text-align: center; }
+.tl__yrs { display: block; will-change: transform; }
+.tl__yrs > span { display: block; height: 1em; }
 .tl__desc {
   top: calc(50% - 42px);
   width: 342px;
