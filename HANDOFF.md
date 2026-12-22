@@ -86,8 +86,8 @@ js/about.js           About: toàn bộ dàn cảnh cuộn (xem mục 7)
 js/grid-overlay.js    Phím G bật lưới
 
 assets/fonts/         Helvetica Now Display Regular/Medium/Bold (Monotype, trả phí) + Fragment Mono (OFL)
-assets/images/home/   Ảnh Index (work-01..06, globe.png)
-assets/images/about/  Ảnh About (intro, origin-1/2, tl-1..6, footer-logo)
+assets/images/home/   Ảnh Index (work-01..15.jpg, globe.png)
+assets/images/about/  Ảnh About (intro, origin-1/2, tl-1..6 — tl-4/5 là .jpg, footer-logo)
 assets/icons/         registered.svg (dấu ®), dot-active.svg
 assets/vendor/        gsap/, lenis/, three/
 ```
@@ -137,7 +137,7 @@ assets/vendor/        gsap/, lenis/, three/
 | Intro → Origin | Intro được ghim (`pinSpacing:false`), Origin nền trong suốt trượt lên phủ. Chữ Intro rút qua mask, chân dung trôi chậm hơn chữ. |
 | Origin | Ghim giữ 45vh. |
 | Origin → Timeline | Origin rút theo lớp, cột ảnh Timeline dâng lên. |
-| Timeline | Ghim. Năm, ảnh, mô tả cùng đọc 1 biến `tlState.p` (0 → 5) qua `drawTimeline()`. Mỗi năm giữ 0.4, chuyển 0.6. Năm kiểu đồng hồ đếm: `(` `)` đứng yên, mỗi chữ số là 1 cột 0–9 trong mask riêng (`.dg`), chỉ chữ số khác nhau mới lăn. Pin dư đúng 1 màn cho Foundation trượt chồng lên. |
+| Timeline | Ghim. Năm, ảnh, mô tả cùng đọc 1 biến `tlState.p` (0 → 5) qua `drawTimeline()`. Mỗi năm giữ 0.4, chuyển 0.6. Năm: `(` `)` đứng yên, cả cụm 4 số nằm trong 1 mask (`.tl__digits`), các năm xếp cột trong `.tl__yrs` và lăn cùng nhau theo `p`. Mọi ảnh cùng cỡ `TL.bigH` = 548 (đã bỏ hiệu ứng ảnh to dần ở giữa). Pin dư đúng 1 màn cho Foundation trượt chồng lên. |
 | Foundation | `margin-top: -100svh` → trượt lên phủ Timeline đang ghim ngay khi năm cuối vào chỗ, không có quãng chết. Hiện dần: tiêu đề → 4 ảnh → chữ. Ghim giữ 55vh. Ảnh: mask dọc giống chân dung Intro (mở từ dưới lên + ảnh trong khung thu từ 1.08), lúc ra khép mask tại chỗ, khung không dịch. Khung rộng đúng 2 cột (`.fd__img`), cao theo `aspect-ratio` Figma. |
 | Symbol (Philosophy) | Ghim 350vh. Một SVG dựng bằng JS (`drawSymbol()`, biến `sym.t` 0 → 1). Lớp `.philo__ink` vẽ màu trắng + `difference`, nên hiện đen trên nền trắng và tự lật trắng khi tấm `.philo__veil` đen dâng lên ở t 0.9 → 1. |
 | Footer | Cao đúng 1 màn. Logo chấm sát mép trên; khối thông tin bám đáy (`top: calc(100% - 223px)`, đường kẻ `100% - 52px`). Nav cố định trượt lên khỏi màn ở đầu cảnh footer, cuộn ngược thì quay lại. Logo mở bằng mask tròn, rồi nav/contact vào. |
@@ -174,9 +174,19 @@ Cung đen trên vòng chạy theo tiến trình: 1/4 → 1/2 → 3/4 → tròn, 
 - **Footer:** hạt chưa xếp lại thành logo LILWC. Đang dùng phương án tia tản ra + mask tròn mở logo.
 - **Nav ở Philosophy:** trong Figma, Philosophy không có 2 chấm tròn trên nav, nhưng nav dùng chung nên vẫn hiện.
 - **Chưa test:** trackpad thật, cảm ứng, chế độ giảm chuyển động. Mới test trên preview 1440×850 (cuộn xuôi/ngược, console sạch).
-- **Lịch sử:** dự án chưa là git repo.
+- **Cache-bust:** CSS/JS gắn `?v=N` trong HTML. Sửa file nào thì tăng `v` ở mọi trang dùng file đó.
 
-## 9. Bắt đầu phiên mới
+## 9. Git & trạng thái hiện tại (22/12/2026)
+
+- Repo git, nhánh `main`. Commit message tiếng Việt, kết thúc bằng `Co-Authored-By: Claude <noreply@anthropic.com>`.
+- Commit gần nhất:
+  - `0b2b242` (20/12) About: Timeline đổi 2 ảnh trùng, năm lăn cả cụm trong 1 mask
+  - `f397b53` (18/12) Thay 15 ảnh works, dải Vertical xen kẽ dọc/ngang
+  - `0378084` (18/12) Commit đầu
+- Đã commit (22/12): Timeline mọi ảnh cao 548; Index số lớn `(17)`/`(26)` co theo chiều cao màn (`216/850 × 100svh`); dải Vertical co sao cho khung ngang = 2 cột + 1 gutter (`vScale()` trong `js/hero-strip.js`); đồng bộ `home.css?v=15` ở cả 2 trang. Đã đo kiểm ở 1440×850, 1280×700, 1920×1080.
+- Lưu ý: trên mobile lưới 4 cột nên khung ngang = 2/4 bề ngang màn, dải Vertical sẽ to. Cần xem lại khi làm bản mobile.
+
+## 10. Bắt đầu phiên mới
 
 1. Đọc file này, rồi mở `about.html` + `js/about.js` (hoặc file của section được giao).
 2. Chạy server (mục 2), cuộn thử trang liên quan.

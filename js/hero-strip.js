@@ -11,14 +11,11 @@
   const CONFIG = {
     perYear: 4,        // số ảnh mỗi năm (index.html?per-year=1 để xem bản 1 ảnh)
     // Khung ảnh: dọc và ngang mỗi loại một khung cố định, ảnh fill vào khung (thừa thì cắt).
-    // Cỡ ghi ở đây là cho viewport cao `viewportBase`, màn khác thì co giãn theo.
+    // Cỡ ghi ở đây là cỡ gốc; cả dải co giãn sao cho khung ngang luôn rộng đúng 2 cột lưới.
     portraitH: 194,       // cao khung ảnh dọc
     portraitAspect: 0.83, // rộng/cao khung dọc
     landscapeH: 150,      // cao khung ảnh ngang
     landscapeAspect: 1.5, // rộng/cao khung ngang
-    viewportBase: 1000,    // cao viewport chuẩn (0 = không co theo viewport)
-    viewportMin: 0.7,     // co nhỏ nhất
-    viewportMax: 1.25,    // phóng lớn nhất
     introSteps: 9,     // lúc vào trang dải tự chạy qua bấy nhiêu ảnh (0 = tắt)
     introDuration: 2.4,// giây, chạy nhanh rồi chậm dần; xong mới tới lượt chữ hiện ra
     introDim: 0.12,    // lúc bắt đầu ảnh tối cỡ nào (1 = không tối), sáng dần tới hết intro
@@ -50,10 +47,14 @@
 
   // Tỉ lệ gốc từng file, đo một lần rồi mới xếp khung
   const nat = {};
+  // Hệ số co giãn: khung ngang (landscapeH × landscapeAspect) = 2 cột + 1 gutter của lưới
   const vScale = () => {
-    if (!CONFIG.viewportBase) return 1;
-    const s = innerHeight / CONFIG.viewportBase;
-    return Math.min(CONFIG.viewportMax, Math.max(CONFIG.viewportMin, s));
+    const cs = getComputedStyle(document.documentElement);
+    const cols = parseFloat(cs.getPropertyValue("--grid-columns"));
+    const m = parseFloat(cs.getPropertyValue("--grid-margin"));
+    const g = parseFloat(cs.getPropertyValue("--grid-gutter"));
+    const col = (document.documentElement.clientWidth - 2 * m - (cols - 1) * g) / cols;
+    return (2 * col + g) / (CONFIG.landscapeH * CONFIG.landscapeAspect);
   };
   const boxOf = (file) => {
     const portrait = (nat[file] ?? 1) < 1;

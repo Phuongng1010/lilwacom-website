@@ -65,7 +65,7 @@
   // =====================================================================
   // Timeline: năm, ảnh, mô tả cùng đọc 1 biến p (0 → n-1)
   // =====================================================================
-  const TL = { bigH: 548, smallH: 319, gap: 12 };
+  const TL = { bigH: 548, gap: 12 };
   const tlEl = $(".timeline");
   const strip = $(".tl__strip", tlEl);
   const tlImgs = $$(".tl__strip img", tlEl);
@@ -83,8 +83,8 @@
   const drawTimeline = () => {
     const p = tlState.p, k = kH();
     strip.style.setProperty("--k", k);
-    const f = tlImgs.map((_, i) => Math.max(0, 1 - Math.abs(i - p)));
-    const h = f.map((x) => (TL.smallH + (TL.bigH - TL.smallH) * x) * k);
+    // Mọi ảnh cùng cỡ bigH (đã bỏ hiệu ứng ảnh to dần khi tới giữa)
+    const h = tlImgs.map(() => TL.bigH * k);
     const top = [];
     h.reduce((y, hi, i) => ((top[i] = y), y + hi + TL.gap * k), 0);
     const i0 = Math.min(N - 1, Math.floor(p)), i1 = Math.min(N - 1, i0 + 1);

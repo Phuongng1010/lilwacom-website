@@ -470,7 +470,7 @@ a:not(.logo):focus-visible,
   text-underline-position: from-font;
 }
 
-/* ---------- Số lớn (216px ở 1440 = 15vw) ----------
+/* ---------- Số lớn (216px ở khung Figma 1440×850 → co theo chiều cao màn) ----------
    Neo đáy cách 16px; (17) bám lề trái cột 1, (26) bám lề phải cột 12. */
 .hero__counts {
   bottom: 16px;
@@ -482,7 +482,7 @@ a:not(.logo):focus-visible,
   z-index: 2;
 }
 .hero__count {
-  font-size: clamp(96px, 15vw, 216px);
+  font-size: calc(216 / 850 * 100svh);
   line-height: 1;
   letter-spacing: -0.02em;
   white-space: nowrap;
