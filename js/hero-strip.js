@@ -1,7 +1,11 @@
-// Home hero (Vertical): dải ảnh giữa cuộn vô tận bằng con lăn / vuốt / phím mũi tên.
+// Home hero (Vertical): bánh xe ảnh 3D đủ 360°, quay quanh trục ngang, cuộn vô tận bằng con lăn / vuốt / phím mũi tên.
+// · Ảnh nằm tiếp tuyến với mặt trụ bán kính R; vị trí trên dải = độ dài cung, góc = cung / R.
+// · R chọn sao cho chu vi vừa đúng một số nguyên cặp ảnh, nên vòng luôn khép kín mà cỡ ảnh và khoảng hở không đổi.
+//   Vòng nhỏ không chứa hết ảnh thì ảnh đổi ở mặt sau (không nhìn thấy); vòng lớn thì lặp thêm ảnh.
 // · Ảnh nằm trên đường giữa (hàng "2D artist") sáng rõ, càng xa càng mờ.
 // · Cột năm bên trái cuộn theo; chấm đứng yên ở hàng giữa, chỉ chữ năm chạy qua.
-// Bản 4 ảnh/năm là mặc định; mở index.html?per-year=1 để xem bản 1 ảnh/năm.
+// Danh sách ảnh nằm ở js/works.js (globe dùng chung). Click ảnh → js/work-detail.js mở trang năm.
+// Mở index.html?per-year=1 để xem bản 1 ảnh/năm.
 (() => {
   const hero = document.querySelector(".hero");
   const strip = hero && hero.querySelector(".hero__strip");
@@ -9,7 +13,6 @@
   if (!strip || !yearsEl) return;
 
   const CONFIG = {
-    perYear: 4,        // số ảnh mỗi năm (index.html?per-year=1 để xem bản 1 ảnh)
     // Khung ảnh: dọc và ngang mỗi loại một khung cố định, ảnh fill vào khung (thừa thì cắt).
     // Cỡ ghi ở đây là cỡ gốc; cả dải co giãn sao cho khung ngang luôn rộng đúng 2 cột lưới.
     portraitH: 194,       // cao khung ảnh dọc
@@ -25,25 +28,19 @@
     touchSpeed: 1.8,   // hệ số vuốt trên màn cảm ứng
     snapDelay: 360,    // ms dừng cuộn thì hít ảnh gần nhất vào giữa (0 = tắt)
     snapSmooth: 500,   // ms — độ mềm lúc hít vào giữa
+    curvature: 0.17,   // 0–1: 0 = bánh xe lớn, cong nhẹ · 1 = bánh xe nhỏ, cong mạnh (luôn đủ 360°)
+    centerScale: 1.15, // 1–1.5: phóng to ảnh giữa, ảnh kế bên to theo giảm dần
+    perspective: 1200, // khoảng cách mắt nhìn tới ảnh giữa, càng nhỏ phối cảnh càng gắt
     dimOpacity: 0.45,   // độ mờ ảnh không ở giữa
     dimGray: 0,           // 0–1: ảnh không ở giữa ngả xám (như video mẫu = 1)
     yearStep: 26,      // khoảng cách dòng của cột năm (21 + 5)
   };
   const perYearParam = Number(new URLSearchParams(location.search).get("per-year"));
-  if (perYearParam >= 1 && perYearParam <= 4) CONFIG.perYear = perYearParam;
+  const perYear = perYearParam >= 1 ? perYearParam : Infinity;   // số ảnh thật nằm ở js/works.js
   const DEFAULTS = { ...CONFIG };
 
-  // Ảnh theo năm, mới nhất trước. Dọc / ngang xen kẽ (40 ô chẵn → nối vòng vẫn xen kẽ).
-  // ponytail: chưa gán ảnh đúng năm — khi có thông tin năm thì viết tay map WORKS.
-  // Bản 1 ảnh/năm dùng ảnh đầu tiên của mỗi năm.
-  const P = "assets/images/home/";
-  const f = (n) => `work-${String(n).padStart(2, "0")}.jpg`;
-  const PORTRAIT = [3, 4, 5, 7, 8, 9, 10, 13, 14, 15].map(f);
-  const LANDSCAPE = [1, 2, 6, 11, 12].map(f);
-  const seq = (i) => (i % 2 ? LANDSCAPE[(i >> 1) % LANDSCAPE.length] : PORTRAIT[(i >> 1) % PORTRAIT.length]);
-  const WORKS = Object.fromEntries(Array.from({ length: 10 }, (_, yi) =>
-    [2026 - yi, [0, 1, 2, 3].map((k) => seq(yi * 4 + k))]));
-  const YEARS = Object.keys(WORKS).map(Number).sort((a, b) => b - a);
+  const P = LILWC.dir;
+  const YEARS = LILWC.years;
 
   // Tỉ lệ gốc từng file, đo một lần rồi mới xếp khung
   const nat = {};
@@ -65,18 +62,12 @@
   const spanOf = () => (Math.max(CONFIG.portraitH, CONFIG.landscapeH) + CONFIG.gap) * vScale();
 
   let span = spanOf();
-  const items = [];
-  YEARS.forEach((year, yi) => {
-    WORKS[year].slice(0, CONFIG.perYear).forEach((file, k) => {
-      items.push({ year, yi, file, k });
-    });
-  });
+  const items = LILWC.items.filter((it) => it.k < perYear);
   const n = items.length;
 
-  // Nhân bản dải cho đủ phủ màn hình cao khi xếp vòng
-  // (tính theo khoảng cách nhỏ nhất lab cho phép để đổi gap không bị hở)
-  const maxH = Math.max(CONFIG.portraitH, CONFIG.landscapeH);
-  const reps = Math.max(1, Math.ceil((Math.max(innerHeight, 900) * 1.4 + 2 * (maxH + 80)) / (n * (maxH + 4))));
+  // Bán kính (cỡ gốc) ở hai đầu Curvature: vòng to chứa 92 ảnh, vòng nhỏ chứa 16 ảnh
+  const R_LOOSE = 2870, R_TIGHT = 500;
+  const reps = Math.ceil(92 / n);      // lặp dải cho đủ kín vòng to nhất
   let L = n * span * reps;
 
   strip.textContent = "";
@@ -92,7 +83,7 @@
       img.decoding = "async";
       img.draggable = false;
       strip.appendChild(img);
-      imgs.push({ el: img, file: it.file, center: (r * n + i) * span, h: span });
+      imgs.push({ el: img, id: it.id, file: it.file, center: (r * n + i) * span, h: span });
     });
   }
 
@@ -113,7 +104,19 @@
     });
     L = acc;
     span = L / imgs.length;          // bước trung bình: dùng cho phím mũi tên và độ "focus"
+
+    // Nhịp dọc/ngang lặp lại sau mấy ảnh? Chu vi là bội số của nhịp đó thì ảnh ra khỏi vòng
+    // ở mặt sau luôn được thay bằng ảnh cùng cỡ, chỗ nối không hở không chồng.
+    let p = 1;
+    while (n % p || imgs.some((o, i) => Math.abs(o.h - imgs[i % p].h) > 0.01)) p++;
+    const beat = p * L / imgs.length;
+    const bend = 1 / R_LOOSE + (1 / R_TIGHT - 1 / R_LOOSE) * Math.min(1, Math.max(0, CONFIG.curvature));
+    const beats = Math.round(2 * Math.PI * vScale() / bend / beat);
+    goalR = Math.min(imgs.length / p, Math.max(1, beats)) * beat / (2 * Math.PI);
+    strip.style.perspective = `${(CONFIG.perspective * vScale()).toFixed(1)}px`;
   };
+  let R = 0, goalR = 0;                // bán kính đang vẽ / bán kính cần tới
+  let boost = CONFIG.centerScale;      // độ phóng ảnh giữa đang vẽ
   // Hít ảnh gần nhất vào giữa (các ảnh không còn cách đều nên phải dò)
   const snapTo = (t) => {
     const o = wrap(t, L);
@@ -125,7 +128,7 @@
     return t + (((best - o + L / 2) % L + L) % L - L / 2);
   };
   let placed = false;
-  const relayout = () => {
+  const relayout = (ease) => {
     const before = L ? wrap(offset, L) / L : 0;   // giữ nguyên chỗ đang xem khi đổi cỡ
     applyBoxes();
     if (!placed) { placed = true; offset = target = imgs[0].center; }  // đứng yên = ảnh đầu năm mới nhất
@@ -133,6 +136,7 @@
       const shift = before * L - wrap(offset, L);
       offset += shift; target += shift;
     }
+    if (ease !== true || !R) { R = goalR; boost = CONFIG.centerScale; }
     render();
   };
   const files = [...new Set(items.map((it) => it.file))];
@@ -145,7 +149,7 @@
     };
     probe.src = P + f;
   });
-  addEventListener("resize", relayout);
+  addEventListener("resize", () => relayout());
 
   // Vào trang: dải tự chạy một đoạn (nhanh rồi chậm dần), xong mới báo cho chữ hiện ra
   let introDone = false;
@@ -160,14 +164,14 @@
     if (introDone) return;
     if (!CONFIG.introSteps || reduceMotion.matches || hero.dataset.view !== "vertical") return endIntro();
     // Chạy ngược từ mấy năm trước về, để lúc đứng yên là ảnh đầu của năm mới nhất
-    const home = imgs[0].center;
-    const dist = CONFIG.introSteps * span;
     const ms = CONFIG.introDuration * 1000;
     const t0 = performance.now();
     const step = (now) => {
       if (introDone) return;             // người dùng cuộn thì nhường tay họ
       const p = Math.min(1, (now - t0) / ms);
       const e = p >= 1 ? 1 : 1 - Math.pow(2, -10 * p);
+      const home = imgs[0].center;       // đọc mỗi khung hình: đổi cỡ cửa sổ giữa chừng vẫn dừng đúng ảnh đầu
+      const dist = CONFIG.introSteps * span;
       introLit = p;                      // sáng dần đều trong lúc dải chậm lại
       offset = target = home + dist * (1 - e);
       render();
@@ -200,12 +204,10 @@
   // Vị trí cột năm (đơn vị: số năm). 1 ảnh/năm: chạy đều theo ảnh.
   // Nhiều ảnh/năm: đứng yên trong năm, chỉ chuyển khi ảnh cuối của năm rời giữa.
   const yearPos = (t) => {
-    const p = CONFIG.perYear;
-    if (p === 1) return t;
-    const k = Math.floor(t / p);
-    // into chạy 0→1 trong lúc ảnh cuối của năm k nhường chỗ cho ảnh đầu năm k+1
-    const into = t - (k * p + p - 1);
-    return k + smoothstep(Math.min(1, Math.max(0, into)));
+    if (n === YEARS.length) return t;
+    const i = Math.floor(t);
+    const { yi } = items[wrap(i, n)];
+    return items[wrap(i + 1, n)].yi === yi ? yi : yi + smoothstep(t - i);
   };
 
   // Ảnh thứ mấy đang ở giữa (có phần lẻ) — cột năm cần số này
@@ -218,13 +220,50 @@
     return j + (o - a) / (b - a);
   };
 
+  // Vị trí trên cung (d), độ phóng (scale) và độ dạt (shift) của từng ảnh.
+  // Ảnh giữa to lên thì đẩy hai bên ra đúng phần nó to thêm, nên khoảng hở luôn bằng gap.
+  // Phần đẩy đó tan dần ở mặt sau (góc > 80°, đã khuất) để vòng vẫn khép kín mà R không đổi.
+  const place = () => {
+    const N = imgs.length;
+    const reach = 1.75 * span;
+    imgs.forEach((o) => {
+      o.d = wrap(o.center - offset + L / 2, L) - L / 2;
+      const a = Math.abs(o.d) / reach;
+      o.scale = 1 + (boost - 1) * (a < 1 ? 0.5 + 0.5 * Math.cos(Math.PI * a) : 0);
+      o.grow = o.h * (o.scale - 1) / 2;
+    });
+    const at = indexAt(offset);
+    const ia = Math.floor(at), t = at - ia;
+    const A = imgs[wrap(ia, N)], B = imgs[wrap(ia + 1, N)];
+    const extra = A.grow + B.grow;     // khoảng cách A–B tăng thêm, chia hai bên đường giữa theo t
+    const edge = 1.4 * R, back = Math.PI * R;
+    const fade = (o) => { const a = Math.abs(o.d); return a <= edge ? 1 : Math.max(0, (back - a) / (back - edge)); };
+    const walk = (i, dir, shift) => {
+      for (let k = 0; k < N; k++) {
+        const o = imgs[wrap(i + dir * k, N)];
+        if (k && Math.sign(o.d) !== dir) return;
+        o.shift = shift * fade(o);
+        shift += dir * (o.grow + imgs[wrap(i + dir * (k + 1), N)].grow);
+      }
+    };
+    walk(ia, -1, -t * extra);
+    walk(ia + 1, 1, (1 - t) * extra);
+  };
+
   const render = () => {
     // Lúc vào trang: cả dải đi từ tối ra sáng, không đụng tới cỡ hay tỉ lệ ảnh
     const bright = CONFIG.introDim + (1 - CONFIG.introDim) * introLit;
-    imgs.forEach(({ el, center, h }) => {
-      const y = wrap(center - offset + L / 2, L) - L / 2;
-      const focus = Math.max(0, 1 - Math.abs(y) / (h + gapPx));
-      el.style.transform = `translate3d(-50%, ${(y - h / 2).toFixed(2)}px, 0)`;
+    place();
+    imgs.forEach((o) => {
+      const { el, h, d, scale } = o;
+      // Ngoài nửa chu vi = không có mặt trên vòng lúc này
+      // (chừa 0.01px sai số: ảnh nằm đúng điểm sau cùng phải được tính một lần, không mất không lặp)
+      o.on = R > 0 && (2 * Math.PI * R > L - 0.1 || (d >= -Math.PI * R - 0.01 && d < Math.PI * R - 0.01));
+      el.classList.toggle("is-off", !o.on);
+      if (!o.on) { el.classList.remove("is-current"); return; }
+      const focus = Math.max(0, 1 - Math.abs(d) / (h + gapPx));
+      o.angle = (d + o.shift) / R;
+      el.style.transform = `translate(-50%, -50%) translateZ(${(-R).toFixed(2)}px) rotateX(${(-o.angle).toFixed(5)}rad) translateZ(${R.toFixed(2)}px) scale(${scale.toFixed(4)})`;
       el.style.opacity = (CONFIG.dimOpacity + (1 - CONFIG.dimOpacity) * focus).toFixed(3);
       const gray = CONFIG.dimGray ? `grayscale(${((1 - focus) * CONFIG.dimGray).toFixed(3)}) ` : "";
       el.style.filter = bright < 1 ? `${gray}brightness(${bright.toFixed(3)})` : gray.trim();
@@ -242,7 +281,6 @@
       li.style.opacity = op.toFixed(3);
       li.classList.toggle("is-current", a < 0.5);
     });
-
   };
 
   let raf = 0;
@@ -254,8 +292,13 @@
     const k = reduceMotion.matches || tau <= 0 ? 1 : 1 - Math.exp(-dt / tau);
     offset += (target - offset) * k;
     if (Math.abs(target - offset) < 0.05) offset = target;
+    const kw = reduceMotion.matches ? 1 : 1 - Math.exp(-dt / 140);   // kéo slider: bánh xe đổi cỡ êm
+    R += (goalR - R) * kw;
+    boost += (CONFIG.centerScale - boost) * kw;
+    if (Math.abs(goalR - R) < 0.05) R = goalR;
+    if (Math.abs(CONFIG.centerScale - boost) < 0.0005) boost = CONFIG.centerScale;
     render();
-    if (offset !== target) raf = requestAnimationFrame(tick);
+    if (offset !== target || R !== goalR || boost !== CONFIG.centerScale) raf = requestAnimationFrame(tick);
     else { raf = 0; last = 0; }
   };
   const kick = () => { if (!raf) raf = requestAnimationFrame(tick); };
@@ -277,7 +320,7 @@
     kick();
   };
 
-  const active = () => hero.dataset.view === "vertical";
+  const active = () => hero.dataset.view === "vertical" && !hero.dataset.detail;
 
   hero.addEventListener("wheel", (e) => {
     if (!active() || e.ctrlKey) return;
@@ -305,12 +348,44 @@
     if (e.key === "ArrowUp" || e.key === "PageUp") { e.preventDefault(); move(-span); }
   });
 
+  // ---- Mở trang chi tiết (js/work-detail.js) ----
+  strip.addEventListener("click", (e) => {
+    const o = active() && imgs.find((it) => it.el === e.target);
+    if (!o) return;
+    const b = o.el.getBoundingClientRect();
+    window.workDetail?.open(o.id, { x: (e.clientX - b.left) / b.width, y: (e.clientY - b.top) / b.height });
+  });
+  // Bản sao gần giữa nhất của một ảnh (dải nối vòng nên có thể có nhiều bản)
+  const delta = (o) => wrap(o.center - offset + L / 2, L) - L / 2;
+  const entry = (id) => imgs.filter((o) => o.id === id).sort((a, b) => Math.abs(delta(a)) - Math.abs(delta(b)))[0];
+  // Trôi ảnh vào đúng giữa rồi trả về khung của nó trên màn hình
+  const focus = (id, ms) => new Promise((done) => {
+    const o = entry(id);
+    if (!o) return done(null);
+    endIntro();
+    clearTimeout(snapTimer);
+    cancelAnimationFrame(raf);
+    raf = 0; last = 0; snapping = false;
+    R = goalR; boost = CONFIG.centerScale;
+    const from = offset, dist = delta(o), t0 = performance.now();
+    const step = (now) => {
+      const p = ms > 0 && Math.abs(dist) > 1 ? Math.min(1, Math.max(0, now - t0) / ms) : 1;
+      offset = target = from + dist * (1 - Math.pow(1 - p, 3));
+      render();
+      if (p < 1) requestAnimationFrame(step);
+      else done(o.el.getBoundingClientRect());
+    };
+    step(t0);
+  });
+  const show = (id, on) => imgs.forEach((o) => { if (o.id === id) o.el.style.visibility = on ? "" : "hidden"; });
+
   // Đổi setting lúc đang chạy (strip-lab.html dùng)
   const set = (patch) => {
     Object.keys(patch || {}).forEach((k) => {
-      if (k in DEFAULTS && k !== "perYear" && typeof patch[k] === typeof DEFAULTS[k]) CONFIG[k] = patch[k];
+      if (k in DEFAULTS && typeof patch[k] === typeof DEFAULTS[k]) CONFIG[k] = patch[k];
     });
-    relayout();   // giữ nguyên ảnh đang ở giữa khi đổi khung / khoảng cách
+    relayout(true);
+    kick();       // giữ nguyên ảnh đang ở giữa khi đổi khung / khoảng cách
   };
 
   render();
@@ -322,7 +397,10 @@
     render();
     intro();
   };
-  window.heroStrip = { defaults: DEFAULTS, config: CONFIG, set, replay, get offset() { return offset; }, move };
+  window.heroStrip = { defaults: DEFAULTS, config: CONFIG, set, replay, focus, show, get offset() { return offset; }, move,
+    // Bánh xe nhìn từ cạnh (để đo kiểm): bán kính và các ảnh đang nằm trên vòng
+    get wheel() { return { R, gap: gapPx, images: imgs.filter((o) => o.on) }; },
+  };
 
   // Nói chuyện với strip-lab.html (chỉ nhận lệnh từ trang cha)
   const reply = () =>

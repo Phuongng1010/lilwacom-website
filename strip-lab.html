@@ -126,6 +126,10 @@
       { group: "Hít ảnh vào giữa" },
       { key: "snapDelay", label: "Chờ sau khi dừng cuộn", type: "range", min: 0, max: 800, step: 10, unit: "ms", note: "0 = tắt, dừng ở đâu nằm ở đó" },
       { key: "snapSmooth", label: "Độ mềm lúc hít", type: "range", min: 40, max: 800, step: 10, unit: "ms" },
+      { group: "Bánh xe 3D" },
+      { key: "curvature", label: "Curvature", type: "range", min: 0, max: 1, step: 0.01, unit: "", note: "0 = bánh xe lớn, cong nhẹ · 1 = bánh xe nhỏ, cong mạnh" },
+      { key: "centerScale", label: "Center Scale", type: "range", min: 1, max: 1.5, step: 0.01, unit: "×" },
+      { key: "perspective", label: "Phối cảnh", type: "range", min: 600, max: 3000, step: 50, unit: "px", note: "Càng nhỏ phối cảnh càng gắt" },
       { group: "Ảnh" },
       { key: "portraitH", label: "Cao khung ảnh dọc", type: "range", min: 60, max: 420, step: 2, unit: "px", note: "Ảnh dọc fill vào khung này, thừa thì cắt" },
       { key: "portraitAspect", label: "Khung dọc rộng/cao", type: "range", min: 0.4, max: 1, step: 0.01, unit: "" },
@@ -199,7 +203,7 @@
 
     const round = (v) => (typeof v === "number" ? Math.round(v * 100) / 100 : v);
     const renderCode = () => {
-      const lines = Object.keys(api.defaults).map((k) => `    ${k}: ${JSON.stringify(round(k === "perYear" ? perYear : state[k]))},`);
+      const lines = Object.keys(api.defaults).map((k) => `    ${k}: ${JSON.stringify(round(state[k]))},`);
       codeEl.value = `  const CONFIG = {\n${lines.join("\n")}\n  };`;
     };
 
@@ -246,14 +250,12 @@
       sync();
     });
 
-    // Phiên bản 1 / 4 ảnh mỗi năm: tải lại trang con
-    let perYear = 4;
-    const versionBtns = [[1, "1 ảnh / năm"], [4, "4 ảnh / năm"]].map(([v, text]) => {
+    // Phiên bản 1 ảnh mỗi năm / đủ ảnh (js/works.js): tải lại trang con
+    const versionBtns = [[1, "1 ảnh / năm"], [4, "Đủ ảnh"]].map(([v, text]) => {
       const b = document.createElement("button");
       b.type = "button";
       b.textContent = text;
       b.addEventListener("click", () => {
-        perYear = v;
         versionBtns.forEach(([vv, bb]) => bb.setAttribute("aria-pressed", String(vv === v)));
         frame.src = v === 4 ? "index.html" : `index.html?per-year=${v}`;
       });

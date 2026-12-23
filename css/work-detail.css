@@ -1,0 +1,212 @@
+/* ==========================================================
+   Trang chi tiết một năm (js/work-detail.js), phủ lên hero ở trang Index.
+   Màu theo chế độ xem đang mở: Vertical → nền tối, Globe → nền trắng
+   (--hero-bg / --hero-fg khai báo ở css/home.css).
+   ========================================================== */
+
+/* Click được ảnh nằm dưới các hàng chữ: khung hàng chữ cho xuyên qua, chữ bên trong vẫn nhận chuột */
+.hero__info,
+.hero__middle,
+.hero__counts { pointer-events: none; }
+.hero__info > *,
+.hero__middle > * { pointer-events: auto; }
+.hero__strip.is-live .hero__work { cursor: pointer; }
+
+/* Hiệu ứng hiện ra khi đổi mode (home.css) chạy xong thì buông, không giữ opacity,
+   để dải ảnh / globe còn mờ dần được lúc mở chi tiết */
+.hero [data-view-only] { animation-fill-mode: backwards; }
+
+/* Mở chi tiết: mọi thứ của hero nhường chỗ, chỉ còn ảnh đang phồng lên */
+.hero > :not(.detail) { transition: opacity 600ms var(--view-ease); }
+.hero[data-detail="open"] > :not(.detail) { opacity: 0; }
+
+.detail {
+  --detail-top: 48px;                       /* như video mẫu: ảnh cách mép trên / dưới 48 */
+  --detail-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --swap-fast: 420ms;                       /* đổi ảnh: mép đi trước của khung line */
+  --swap-slow: 700ms;                       /* mép đi sau, và ảnh lớn trượt */
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  color: var(--hero-fg);
+}
+.detail[hidden] { display: none; }
+.detail:focus { outline: none; }
+.detail button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+.detail :focus-visible { outline: 1px solid currentColor; outline-offset: 4px; }
+
+/* ---------- Hàng chữ: Portfolio · năm · Close ---------- */
+.detail__bar {
+  position: absolute;
+  top: 16px;
+  left: 0;
+  right: 0;
+  height: 24px;
+  align-items: center;
+}
+.detail__title { grid-column: 1 / span 2; }
+.detail__year  { grid-column: 8 / span 2; }
+.detail__close { grid-column: 12; justify-self: end; }
+/* Chữ trượt lên trong mask, cùng kiểu với chữ ở hero */
+.detail__bar > * { overflow: hidden; }
+.detail__bar span {
+  display: block;
+  transform: translateY(110%);
+  transition: transform 300ms var(--view-ease);
+}
+.detail.is-in .detail__bar span {
+  transform: none;
+  transition: transform 1100ms var(--detail-ease);
+}
+.detail.is-in .detail__year span  { transition-delay: 70ms; }
+/* Hover Close: gạch chân chạy từ trái vào, rời chuột thì rút ra phía phải — giống link nav ở css/home.css */
+.detail__close span { background: linear-gradient(currentColor, currentColor) right 100% / 0 1px no-repeat; }
+.detail.is-in .detail__close span {
+  transition: transform 1100ms var(--detail-ease) 140ms, background-size 450ms var(--view-ease);
+}
+.detail__close:hover span,
+.detail__close:focus-visible span {
+  background-position: left 100%;
+  background-size: 100% 1px;
+}
+
+/* ---------- Ảnh lớn: cột 3 → 10, luôn căn giữa màn hình ---------- */
+.detail__stage {
+  --col: calc((100% - 2 * var(--grid-margin) - 11 * var(--grid-gutter)) / 12);
+  position: absolute;
+  top: var(--detail-top);
+  bottom: var(--detail-top);
+  left: calc(var(--grid-margin) + 2 * (var(--col) + var(--grid-gutter)));
+  width: calc(8 * var(--col) + 7 * var(--grid-gutter));
+  overflow: hidden;
+  visibility: hidden;                       /* hiện khi ảnh phồng xong */
+  cursor: pointer;
+}
+.detail.is-landed .detail__stage { visibility: visible; }
+.detail__track {
+  --slide-gap: var(--grid-gutter);          /* hở ra để ảnh kế không lòi vệt 1px ở mép */
+  display: flex;
+  gap: var(--slide-gap);
+  height: 100%;
+  transition: transform var(--swap-slow) var(--view-ease);
+}
+.detail__track.is-jump { transition: none; }
+.detail__track img {
+  flex: 0 0 100%;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  user-select: none;
+}
+
+/* ---------- Cột ảnh nhỏ góc dưới trái ---------- */
+.detail__thumbs {
+  position: absolute;
+  left: var(--grid-margin);
+  bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--thumb-gap, 20px);
+}
+.detail__thumb {
+  position: relative;
+  width: var(--thumb-w, 80px);
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 300ms var(--view-ease), transform 300ms var(--view-ease);
+}
+.detail.is-in .detail__thumb {
+  opacity: 1;
+  transform: none;
+  transition: opacity 700ms ease-out, transform 900ms var(--detail-ease);
+  transition-delay: calc(var(--i) * 40ms);
+}
+.detail__thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.45;                            /* mờ bằng ảnh không ở giữa của dải Vertical */
+  transition: opacity 400ms var(--view-ease);
+}
+.detail__thumb:hover img,
+.detail__thumb[aria-current="true"] img { opacity: 1; }
+.detail.is-landed .detail__thumb { transition-delay: 0ms; }
+
+/* Khung line quanh ảnh đang xem (trắng trên nền tối, đen trên nền trắng).
+   Đổi ảnh: mép đi trước chạy nhanh, mép sau theo chậm → khung kéo dãn rồi thu lại.
+   JS đặt 4 cạnh và cho biết cạnh nào đi trước (--ft, --fr, --fb, --fl). */
+.detail__frame {
+  position: absolute;
+  border: 1px solid currentColor;
+  pointer-events: none;
+  opacity: 0;
+  transition:
+    top var(--ft, var(--swap-fast)) var(--view-ease),
+    right var(--fr, var(--swap-fast)) var(--view-ease),
+    bottom var(--fb, var(--swap-fast)) var(--view-ease),
+    left var(--fl, var(--swap-fast)) var(--view-ease),
+    opacity 300ms var(--view-ease);
+}
+.detail.is-in .detail__frame { opacity: 1; }
+.detail__frame.is-jump { transition: opacity 500ms var(--view-ease) 400ms; }
+
+.detail__next {
+  position: absolute;
+  right: var(--grid-margin);
+  top: 50%;
+  opacity: 0;
+  transition: opacity 400ms var(--view-ease);
+}
+.detail__next::before { content: ""; position: absolute; inset: -16px; }   /* nới vùng bấm */
+.detail.is-in .detail__next { opacity: 1; }
+
+/* Lớp vẽ ảnh phồng lên với mặt gợn sóng (WebGL) */
+.detail__drop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* Mobile (tạm, Figma chưa có): ảnh trên, hàng ảnh nhỏ ở đáy */
+@media (max-width: 767px) {
+  .detail__title { grid-column: 1 / span 2; }
+  .detail__year  { grid-column: 3; }
+  .detail__close { grid-column: 4; }
+  .detail__stage {
+    left: var(--grid-margin);
+    width: calc(100% - 2 * var(--grid-margin));
+    bottom: 112px;
+  }
+  /* Ảnh dọc và ngang cao bằng nhau, rộng theo tỉ lệ ảnh; năm nhiều ảnh thì vuốt ngang.
+     Đệm 5px trên/dưới là chỗ cho khung line, khỏi bị vùng cuộn cắt mất */
+  .detail__thumbs {
+    left: 0;
+    right: 0;
+    bottom: 11px;
+    padding: 5px var(--grid-margin);
+    flex-direction: row;
+    gap: 8px;
+    overflow: auto hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .detail__thumbs::-webkit-scrollbar { display: none; }
+  .detail__thumb { flex: none; width: auto; height: 64px; }
+  .detail__thumb img { width: auto; max-width: none; }
+  .detail__next { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero > :not(.detail),
+  .detail *, .detail *::after { transition-duration: 1ms !important; transition-delay: 0ms !important; }
+}

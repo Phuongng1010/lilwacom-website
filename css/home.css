@@ -303,6 +303,8 @@ a:not(.logo):focus-visible,
   bottom: 0;
   display: block;
   touch-action: none;
+  perspective: 1200px;                         /* JS ghi lại theo CONFIG.perspective */
+  perspective-origin: 50% var(--middle-line);  /* mắt nhìn thẳng vào ảnh giữa */
 }
 .hero__strip.is-live .hero__work {
   position: absolute;
@@ -312,7 +314,9 @@ a:not(.logo):focus-visible,
   max-width: none;
   will-change: transform, opacity;
   user-select: none;
+  backface-visibility: hidden;   /* mặt sau bánh xe không lộ qua khe hở */
 }
+.hero__strip.is-live .hero__work.is-off { display: none; }
 
 /* Cột năm cuộn vòng: giữ cao 3 dòng, năm ở giữa nằm đúng hàng "2D artist" */
 .years.is-live {
@@ -555,11 +559,15 @@ a:not(.logo):focus-visible,
   .hero__total {
     grid-column: 4;
   }
+  /* Ở Vertical, cột này đã có nút Globe: ẩn để không đè chữ */
+  .hero[data-view="vertical"] .hero__total {
+    visibility: hidden;
+  }
 }
 
 /* ---------- Cursor hero (js/hero-cursor.js) ----------
    Bình thường: mũi tên + chấm 8px đi theo (trắng trên nền đen, đen trên nền trắng).
-   Vào vùng trigger: chấm nở thành vòng "SCROLL DOWN" 65px; ra thì thu về 8px.
+   Chuột trên ảnh: chấm nở thành vòng "VIEW WORK" 65px; ra khỏi ảnh thì thu về 8px.
    Chấm và vòng là cùng một khối tròn được scale, chữ hiện dần lúc gần nở xong. */
 .hero.has-cursor,
 .hero.has-cursor * { cursor: none; }
@@ -583,6 +591,24 @@ a:not(.logo):focus-visible,
   will-change: transform;
 }
 .hero-cursor.is-active { opacity: 1; }
+/* Lúc nở trên ảnh: mặt vòng vẫn đảo màu ảnh bên dưới (invert = difference với trắng), phủ thêm
+   một lớp màu mỏng; chữ nằm riêng phía trên, không bị đảo nên luôn đọc được.
+   Vertical: phủ trắng, chữ đen · Globe: phủ đen, chữ trắng. --cursor-tint càng cao càng dễ đọc, càng ít thấy ảnh */
+.hero-cursor.is-solid {
+  --cursor-tint: 40%;
+  --cursor-base: #fff;
+  mix-blend-mode: normal;
+}
+.hero-cursor.is-solid[data-view="globe"] {
+  --cursor-tint: 55%;          /* ảnh tối đảo thành sáng, cần phủ dày hơn cho chữ trắng */
+  --cursor-base: var(--color-ink);
+  --cursor-text: #fff;
+}
+.hero-cursor.is-solid .hero-cursor__ball {
+  background: color-mix(in srgb, var(--cursor-base) var(--cursor-tint), transparent);
+  -webkit-backdrop-filter: invert(1);
+          backdrop-filter: invert(1);
+}
 
 .hero-cursor__inner {
   position: absolute;
@@ -593,7 +619,7 @@ a:not(.logo):focus-visible,
   transform: scale(var(--cursor-size));
 }
 .hero-cursor__ball,
-.hero-cursor__img {
+.hero-cursor__text {
   position: absolute;
   inset: 0;
   width: 65px;
@@ -605,26 +631,31 @@ a:not(.logo):focus-visible,
 .hero-cursor__ball {
   border-radius: 50%;
   background: var(--cursor-color);
-  transition:
-    transform var(--cursor-out) var(--cursor-ease),
-    background-color var(--view-duration) var(--view-ease);
 }
 /* Chữ: lúc thu thì tắt nhanh ngay từ đầu */
-.hero-cursor__img {
+.hero-cursor__text {
+  display: grid;
+  place-content: center;
+  color: var(--cursor-text, var(--color-ink));
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 16px;
+  text-align: center;
+  text-transform: uppercase;
   opacity: 0;
   transition:
     transform var(--cursor-out) var(--cursor-ease),
     opacity calc(var(--cursor-out) * 0.35) linear;
 }
 
-/* Nở thành vòng SCROLL DOWN */
+/* Nở thành vòng VIEW WORK */
 .hero-cursor.is-expanded .hero-cursor__ball,
-.hero-cursor.is-expanded .hero-cursor__img {
+.hero-cursor.is-expanded .hero-cursor__text {
   transform: scale(1);
   transition-duration: var(--cursor-in);
 }
 /* Chữ hiện dần khi khối đã nở được khoảng nửa */
-.hero-cursor.is-expanded .hero-cursor__img {
+.hero-cursor.is-expanded .hero-cursor__text {
   opacity: 1;
   transition:
     transform var(--cursor-in) var(--cursor-ease),
@@ -632,7 +663,7 @@ a:not(.logo):focus-visible,
 }
 @media (prefers-reduced-motion: reduce) {
   .hero-cursor__ball,
-  .hero-cursor__img { transition: none !important; }
+  .hero-cursor__text { transition: none !important; }
 }
 /* Mobile (bố cục < 768px): không dùng cursor riêng, trả lại con trỏ thường */
 @media (max-width: 767px) {

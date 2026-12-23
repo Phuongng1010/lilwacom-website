@@ -36,17 +36,19 @@ const CONFIG = {
   depthScale: 1,          // cỡ ảnh ở phía sau (1 = không nhỏ đi, để phối cảnh lo)
   frontFocus: 1,          // ảnh gần chính diện to lên bấy nhiêu lần (1 = tắt)
   // --- Khung ảnh (px ở mặt phẳng tâm; ảnh fill vào khung, thừa thì cắt) ---
-  thumbPortrait: 64,      // cao khung ảnh dọc
+  thumbPortrait: 84,      // cao khung ảnh dọc
   portraitAspect: 0.78,   // rộng/cao của khung dọc
-  thumbLandscape: 53,     // cao khung ảnh ngang
+  thumbLandscape: 70,     // cao khung ảnh ngang
   landscapeAspect: 1.5,   // rộng/cao của khung ngang
   lineOpacity: 0.25,
 };
 const cfg = { ...CONFIG };
 
-// ---- Danh sách ảnh: thay bằng thumbnail thật ----
-const WORKS = Array.from({ length: 15 }, (_, i) => `assets/images/home/work-${String(i + 1).padStart(2, "0")}.jpg`);
-const COUNT = 120;
+// ---- Danh sách ảnh: dùng chung với dải Vertical (js/works.js) nên số ảnh luôn bằng nhau ----
+const LIST = window.LILWC.items;
+const FILES = [...new Set(LIST.map((it) => it.file))];   // mỗi file chỉ nạp 1 texture
+const WORKS = FILES.map((f) => window.LILWC.dir + f);
+const COUNT = LIST.length;
 
 // ---- Tiện ích ----
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
@@ -92,7 +94,7 @@ function init() {
   tilt.add(spin);
   scene.add(tilt);
 
-  // ---- 120 điểm trên mặt cầu (Fibonacci + nhiễu) ----
+  // ---- Mỗi ảnh một điểm trên mặt cầu (Fibonacci + nhiễu) ----
   const rand = mulberry32(17);
   const golden = Math.PI * (3 - Math.sqrt(5));
   const items = Array.from({ length: COUNT }, (_, i) => {
@@ -102,7 +104,7 @@ function init() {
     const dir = new THREE.Vector3(Math.cos(a) * r, y + (rand() - 0.5) * 0.12, Math.sin(a) * r).normalize();
     // Ảnh nằm trên vỏ cầu, dày một chút cho đỡ trùng nhau — mọi ảnh cùng cỡ
     const len = 0.86 + rand() * 0.14;
-    return { dir, len, rnd: rand(), size: 1, work: i % WORKS.length };
+    return { dir, len, rnd: rand(), size: 1, id: LIST[i].id, work: FILES.indexOf(LIST[i].file) };
   });
   // Thứ tự xuất hiện 0..1 theo cfg.order
   function computeOrder() {
@@ -164,10 +166,11 @@ function init() {
   fitFrames();
 
   // ---- Kích thước: 1 đơn vị = 1px CSS ở mặt phẳng tâm ----
-  let radius = 400, thumbScale = 1;
+  let radius = 400, thumbScale = 1, boxW = 1, boxH = 1;
   function resize() {
     const w = box.clientWidth, h = box.clientHeight;
     if (!w || !h) return;
+    boxW = w; boxH = h;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.position.set(0, 0, h / 2 / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
@@ -180,7 +183,8 @@ function init() {
   // ---- Cuộn ảo (hero cao 100vh nên không cuộn trang) ----
   let target = 0, pos = 0, vel = 0;      // px
   let startedAt = performance.now(), last = 0, autoAngle = 0, tiltNow = 0; // mở thẳng #globe cũng bung từ đầu
-  const active = () => hero.dataset.view === "globe";
+  const live = () => hero.dataset.view === "globe";
+  const active = () => live() && !hero.dataset.detail;   // đang mở trang chi tiết thì không nhận cuộn
   const minPos = () => (cfg.reveal === "scroll" || cfg.blowDistance > 0 ? 0 : -Infinity);
   const move = (dy) => {
     target = Math.max(minPos(), target + dy);
@@ -249,6 +253,13 @@ function init() {
     spin.rotation.y = autoAngle + THREE.MathUtils.degToRad(cfg.scrollSpin) * spinPos / 1000;
     tiltNow += (speed * cfg.tiltMax - tiltNow) * Math.min(1, dt * 6);
     tilt.rotation.x = THREE.MathUtils.degToRad(cfg.baseTilt + tiltNow);
+    if (focused) {
+      // Xoay ảnh được chọn ra chính diện
+      const e = 1 - Math.pow(1 - (focused.ms > 0 ? clamp01((now - focused.t0) / focused.ms) : 1), 3);
+      spin.rotation.y = lerp(focused.y0, focused.y1, e);
+      tilt.rotation.x = lerp(focused.x0, focused.x1, e);
+      if (e >= 1 && focused.done) landed = focused;
+    }
     tilt.updateMatrixWorld(true);
 
     const stretch = 1 + cfg.stretch * Math.abs(speed);
@@ -296,6 +307,12 @@ function init() {
       it.sprite.scale.set(hgt * frames[it.work], hgt, 1);
       it.mat.opacity = alpha * fade * camFade;
       it.sprite.renderOrder = Math.round(world.z / 4); // ảnh gần che ảnh xa
+      // Khung ảnh trên màn hình, để biết chuột đang ở ảnh nào
+      world.copy(it.sprite.position).applyMatrix4(spin.matrixWorld);
+      const q = zCam / Math.max(1, zCam - world.z);
+      it.w = hgt * frames[it.work] * q; it.h = hgt * q; it.z = world.z;
+      it.x = boxW / 2 + world.x * q - it.w / 2;
+      it.y = boxH / 2 - world.y * q - it.h / 2;
 
       const lt = tmp.copy(it.dir).multiplyScalar(L * lineReach);
       linePos.set([0, 0, 0, lt.x, lt.y, lt.z], i * 6);
@@ -307,7 +324,64 @@ function init() {
     lineGeo.attributes.color.needsUpdate = true;
 
     renderer.render(scene, camera);
+    hero.style.cursor = mouse && active() && hit(mouse.x, mouse.y) ? "pointer" : "";
+    if (landed) {
+      const { done, it } = landed;
+      landed = null; focused.done = null;
+      done(rectOf(it));
+    }
   }
+
+  // ---- Mở trang chi tiết (js/work-detail.js) ----
+  let focused = null, landed = null, mouse = null, paused = false;
+  const rectOf = (it) => {
+    const b = box.getBoundingClientRect();
+    return { left: b.left + it.x, top: b.top + it.y, width: it.w, height: it.h };
+  };
+  // Ảnh gần người xem nhất nằm dưới điểm (x, y)
+  function hit(x, y) {
+    const b = box.getBoundingClientRect();
+    const px = x - b.left, py = y - b.top;
+    return items.reduce((best, it) =>
+      it.mat.opacity > 0.4 && px >= it.x && px <= it.x + it.w && py >= it.y && py <= it.y + it.h && (!best || it.z > best.z)
+        ? it : best, null);
+  }
+  hero.addEventListener("pointermove", (e) => {
+    mouse = e.pointerType === "mouse" && !e.target.closest("a, button") ? { x: e.clientX, y: e.clientY } : null;
+  });
+  hero.addEventListener("pointerleave", () => { mouse = null; });
+  hero.addEventListener("click", (e) => {
+    if (!active() || e.target.closest("a, button")) return;
+    const it = hit(e.clientX, e.clientY);
+    if (!it) return;
+    const b = rectOf(it);
+    window.workDetail?.open(it.id, { x: (e.clientX - b.left) / b.width, y: (e.clientY - b.top) / b.height });
+  });
+  const focus = (id, ms) => new Promise((done) => {
+    const it = items.find((o) => o.id === id);
+    if (!it) return done(null);
+    const { x, y, z } = it.dir;
+    const y0 = spin.rotation.y, x0 = tilt.rotation.x;
+    const turn = -Math.atan2(x, z) - y0;
+    target = pos; vel = 0;
+    focused = {
+      it, done, ms, t0: performance.now(),
+      y0, y1: y0 + Math.atan2(Math.sin(turn), Math.cos(turn)),   // đi đường ngắn nhất
+      x0, x1: Math.atan2(y, Math.hypot(x, z)),
+    };
+    if (!(ms > 0)) { resize(); frame(performance.now()); }
+  });
+  const show = (id, on) => items.forEach((it) => { if (it.id === id) it.sprite.visible = on; });
+  hero.addEventListener("hero:detail", (e) => {
+    paused = e.detail.state === "open";      // trang chi tiết che kín thì nghỉ vẽ
+    if (e.detail.state === "closed" && focused) {
+      // Trả khối về nhịp xoay cũ, bắt đầu từ góc đang đứng
+      autoAngle = spin.rotation.y - THREE.MathUtils.degToRad(cfg.scrollSpin) * pos / 1000;
+      tiltNow = THREE.MathUtils.radToDeg(tilt.rotation.x) - cfg.baseTilt;
+      focused = null;
+    }
+    update();
+  });
 
   // ---- Chỉ chạy khi đang ở mode Globe và hero trên màn hình ----
   let onScreen = true;
@@ -321,7 +395,7 @@ function init() {
     autoAngle = 0; target = 0; pos = 0; vel = 0; tiltNow = 0;
   }
   function update({ again = false } = {}) {
-    const on = active() && onScreen && !document.hidden;
+    const on = live() && !paused && onScreen && !document.hidden;
     if (on) {
       readColors();
       if (again) replay();
@@ -329,6 +403,7 @@ function init() {
       resize();
       renderer.setAnimationLoop(frame);
     } else {
+      hero.style.cursor = "";
       renderer.setAnimationLoop(null);
     }
   }
@@ -347,7 +422,7 @@ function init() {
     fitFrames();
     if ("reveal" in patch || "blowDistance" in patch) target = Math.max(minPos(), target);
   };
-  window.heroGlobe = { defaults: { ...CONFIG }, config: cfg, set, replay, move };
+  window.heroGlobe = { defaults: { ...CONFIG }, config: cfg, set, replay, move, focus, show, hit };
   if (window.parent !== window) {
     const reply = () => window.parent.postMessage({ type: "hero-globe:config", defaults: { ...CONFIG } }, "*");
     window.addEventListener("message", (e) => {

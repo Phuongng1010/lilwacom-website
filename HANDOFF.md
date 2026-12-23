@@ -76,11 +76,14 @@ css/base.css          Reset, .grid, .t-* type classes, lớp phủ lưới
 css/typescale.css     Riêng cho typescale.html
 css/home.css          Index hero. About cũng dùng lại phần header: .logo, .nav, .mono, toggle
 css/about.css         Trang About
+css/work-detail.css   Trang chi tiết năm (phủ lên hero ở Index)
 
+js/works.js           Danh sách ảnh theo năm, dùng chung cho Vertical / Globe / chi tiết (48 ô: 2026 có 10, 2025 có 6, các năm khác 4)
+js/work-detail.js     Index: click ảnh → focus → phồng lên có gợn sóng (WebGL2) → trang chi tiết năm (CONFIG ở đầu file)
 js/home.js            Index: đổi mode Vertical/Globe, đồng hồ giờ VN
-js/hero-strip.js      Index: dải ảnh dọc cuộn vô tận + cột năm (CONFIG ở đầu file)
+js/hero-strip.js      Index: bánh xe ảnh 3D 360° cuộn vô tận + cột năm (CONFIG ở đầu file: curvature, centerScale, perspective…)
 js/globe3d.js         Index: globe 3D Three.js
-js/hero-cursor.js     Index: cursor chấm / vòng "SCROLL DOWN"
+js/hero-cursor.js     Index: cursor chấm / vòng "VIEW WORK" khi chuột nằm trên ảnh
 js/text-reveal.js     Index: chữ trượt lên trong mask (SplitText) khi tải trang
 js/about.js           About: toàn bộ dàn cảnh cuộn (xem mục 7)
 js/grid-overlay.js    Phím G bật lưới
@@ -169,6 +172,7 @@ Cung đen trên vòng chạy theo tiến trình: 1/4 → 1/2 → 3/4 → tròn, 
   - Mô tả 2021–2026 là chữ tạm, có ghi "text tạm".
   - Foundation dùng lại `intro.png` ở cả 4 ô.
   - Link social ở footer đang là `#`.
+  - Ảnh works: cần 48 (24 dọc + 24 ngang), mới có 15 (10 dọc + 5 ngang) nên đang lặp và chưa đúng năm. File hiện có cạnh dài 800px, hơi mềm ở khung lớn của trang chi tiết; ảnh thật nên ≥ 1600px. Có ảnh thì sửa `js/works.js`.
 - **Chưa có bản mobile** cho About. Dưới 768px layout vỡ: cách tính cột `--cw` vẫn cố định 12 cột, chuyển động chưa tinh chỉnh cho màn hẹp.
 - **Đổi cỡ màn:** SplitText không tự tách lại dòng, cần tải lại trang.
 - **Footer:** hạt chưa xếp lại thành logo LILWC. Đang dùng phương án tia tản ra + mask tròn mở logo.
@@ -176,7 +180,7 @@ Cung đen trên vòng chạy theo tiến trình: 1/4 → 1/2 → 3/4 → tròn, 
 - **Chưa test:** trackpad thật, cảm ứng, chế độ giảm chuyển động. Mới test trên preview 1440×850 (cuộn xuôi/ngược, console sạch).
 - **Cache-bust:** CSS/JS gắn `?v=N` trong HTML. Sửa file nào thì tăng `v` ở mọi trang dùng file đó.
 
-## 9. Git & trạng thái hiện tại (22/12/2026)
+## 9. Git & trạng thái hiện tại (23/12/2026)
 
 - Repo git, nhánh `main`. Commit message tiếng Việt, kết thúc bằng `Co-Authored-By: Claude <noreply@anthropic.com>`.
 - Commit gần nhất:
@@ -184,6 +188,7 @@ Cung đen trên vòng chạy theo tiến trình: 1/4 → 1/2 → 3/4 → tròn, 
   - `f397b53` (18/12) Thay 15 ảnh works, dải Vertical xen kẽ dọc/ngang
   - `0378084` (18/12) Commit đầu
 - Đã commit (22/12): Timeline mọi ảnh cao 548; Index số lớn `(17)`/`(26)` co theo chiều cao màn (`216/850 × 100svh`); dải Vertical co sao cho khung ngang = 2 cột + 1 gutter (`vScale()` trong `js/hero-strip.js`); đồng bộ `home.css?v=15` ở cả 2 trang. Đã đo kiểm ở 1440×850, 1280×700, 1920×1080.
+- Đã commit (23/12): Vertical thành bánh xe 3D 360° (`curvature: 0.17`, `centerScale: 1.15`); trang chi tiết từng năm (Vertical nền tối, Globe nền trắng); Vertical và Globe cùng 48 ô ảnh; cursor "VIEW WORK" khi chuột trên ảnh; `(10Y)` → `(Scroll)`. Chưa thử trên trackpad và điện thoại thật.
 - Lưu ý: trên mobile lưới 4 cột nên khung ngang = 2/4 bề ngang màn, dải Vertical sẽ to. Cần xem lại khi làm bản mobile.
 
 ## 10. Bắt đầu phiên mới

@@ -1,8 +1,8 @@
 // Cursor trong vùng hero:
 //   - Bình thường: mũi tên chuột + 1 chấm tròn 8px đi theo (trễ nhẹ).
 //     Màu tự đảo theo nền nhờ mix-blend-mode: difference (css/home.css).
-//   - Vào vùng trigger, chấm nở thành vòng "SCROLL DOWN" 65px; ra khỏi vùng thì thu về 8px.
-//     Vùng trigger: khối globe (mode Globe) / cột ảnh ở phần giữa chiều cao (mode Vertical).
+//   - Chuột nằm trên một ảnh (Vertical hoặc Globe): chấm nở thành vòng "VIEW WORK" 65px;
+//     ra khỏi ảnh thì thu về 8px.
 //
 // Chỉnh thử các giá trị ở trang cursor-lab.html, bấm "Copy config"
 // rồi dán đè vào CONFIG bên dưới.
@@ -10,16 +10,14 @@
   const CONFIG = {
     dotSize: 8,            // px — cỡ chấm lúc bình thường
     followLag: 120,        // ms — độ trễ khi đi theo chuột (0 = dính sát chuột)
-    appearDelay: 150,      // ms — chờ bao lâu sau khi vào vùng mới nở
-    hideDelay: 80,         // ms — chờ bao lâu sau khi ra khỏi vùng mới thu (chống chớp ở mép vùng)
+    appearDelay: 150,      // ms — chờ bao lâu sau khi vào ảnh mới nở
+    hideDelay: 80,         // ms — chờ bao lâu sau khi ra khỏi ảnh mới thu (chống chớp ở mép ảnh)
     appearDuration: 520,   // ms — thời gian nở 8 → 65px
     hideDuration: 420,     // ms — thời gian thu 65 → 8px
-    size: 1,               // tỉ lệ vòng SCROLL DOWN so với 65px
+    size: 1,               // tỉ lệ vòng VIEW WORK so với 65px
     offsetX: 0,            // px — lệch so với mũi chuột
     offsetY: 0,
     showArrow: true,       // vẫn hiện mũi tên chuột
-    verticalZone: 0.8,     // phần chiều cao (ở giữa) của cột ảnh là vùng trigger
-    globePadding: 1.08,    // nới bán kính globe để gồm cả ảnh ở rìa
   };
 
   // Trang không có hero (About): chỉ chấm đi theo, không có vùng nở
@@ -36,11 +34,9 @@
   cursor.innerHTML =
     '<span class="hero-cursor__inner">' +
     '<span class="hero-cursor__ball"></span>' +
-    '<img class="hero-cursor__img hero-cursor__img--on-dark" src="assets/cursor/hero/cursor.svg" alt="" width="65" height="65">' +
+    '<span class="hero-cursor__text">View<br>work</span>' +
     "</span>";
   document.body.appendChild(cursor);   // ngoài .hero để mix-blend difference trộn với cả trang
-
-  const strip = hero.querySelector(".hero__strip");
 
   // ----- Trạng thái -----
   const target = { x: 0, y: 0 };   // vị trí chuột
@@ -48,8 +44,9 @@
   let pointer = null;              // {x, y, target} lần cuối
   let active = false;              // chuột đang trong hero → hiện chấm
   let wanted = false;              // chuột đang trong vùng trigger
-  let expanded = false;            // đang là vòng SCROLL DOWN
+  let expanded = false;            // đang là vòng VIEW WORK
   let timer = 0;
+  let solidTimer = 0;
   let raf = 0;
   let lastTime = 0;
 
@@ -62,18 +59,9 @@
   };
 
   const inZone = (x, y) => {
-    const r = hero.getBoundingClientRect();
-    if (hero.dataset.view === "globe") {
-      // Cùng công thức bán kính với js/globe3d.js
-      const w = r.width;
-      const h = r.height;
-      const radius = Math.min(h * 0.46, w * (w < 768 ? 0.4 : 0.27)) * cfg.globePadding;
-      return Math.hypot(x - (r.left + w / 2), y - (r.top + h / 2)) <= radius;
-    }
-    if (!strip) return false;
-    const s = strip.getBoundingClientRect();
-    const margin = (r.height * (1 - cfg.verticalZone)) / 2;
-    return x >= s.left && x <= s.right && y >= r.top + margin && y <= r.bottom - margin;
+    if (hero.dataset.detail) return false;   // trang chi tiết: chỉ còn chấm
+    if (hero.dataset.view === "globe") return !!window.heroGlobe?.hit?.(x, y);
+    return !!document.elementFromPoint(x, y)?.closest(".hero__work");
   };
 
   const render = () => {
@@ -109,6 +97,14 @@
   const setExpanded = (v) => {
     if (expanded === v) return;
     expanded = v;
+    // Lúc nở: đảo màu + lớp phủ mỏng, chữ tách riêng (css .is-solid); thu hết về chấm rồi mới trả lại difference thuần
+    clearTimeout(solidTimer);
+    if (v) {
+      cursor.dataset.view = hero.dataset.view;
+      cursor.classList.add("is-solid");
+    } else {
+      solidTimer = setTimeout(() => cursor.classList.remove("is-solid"), cfg.hideDuration);
+    }
     cursor.classList.toggle("is-expanded", v);
   };
 
@@ -158,7 +154,10 @@
   });
   // Đổi mode hoặc cuộn trang khi chuột đứng yên: tính lại vùng
   hero.addEventListener("hero:viewchange", update);
+  hero.addEventListener("hero:detail", update);
   window.addEventListener("scroll", update, { passive: true });
+  // Dải ảnh trôi / globe xoay dưới con chuột đứng yên: dò lại xem còn nằm trên ảnh không
+  setInterval(() => { if (pointer && hero.dataset.view) update(); }, 100);
 
   applyStyle();
 
